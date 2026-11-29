@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FileText } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -16,11 +17,12 @@ export default async function ScriptsPage() {
         title="Senaryo Stüdyosu"
         description="İngilizce anlatım metinleri ve düzenleme planları — seslendirmeden önce onay bekler"
       />
+      <Link className="mb-4 inline-block text-accent underline" href="/dashboard/production">Üretim projesini aç</Link>
       {scripts.length === 0 ? (
         <EmptyState
           icon={FileText}
           title="Henüz bir senaryo yok"
-          description="Script Agent tarafından üretilen anlatım metni burada incelenip onaylanacak; onaylanmadan seslendirme başlamaz (Milestone 3)."
+          description="Script Agent tarafından üretilen anlatım metni burada incelenip onaylanacak; onaylanmadan seslendirme başlamaz."
         />
       ) : (
         <ul className="space-y-3">

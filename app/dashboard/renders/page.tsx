@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ListVideo } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -16,11 +17,12 @@ export default async function RendersPage() {
         title="Render Kuyruğu"
         description="Arka planda çalışan Remotion render işleri ve gerçek ilerleme durumu"
       />
+      <Link className="mb-4 inline-block text-accent underline" href="/dashboard/production">Üretim projesini aç</Link>
       {jobs.length === 0 ? (
         <EmptyState
           icon={ListVideo}
           title="Render kuyruğunda iş yok"
-          description="MP4 dışa aktarma başlatıldığında render worker'ın gerçek ilerlemesi burada görünecek (Milestone 7)."
+          description="MP4 dışa aktarma başlatıldığında render worker'ın gerçek ilerlemesi burada görünecek."
         />
       ) : (
         <ul className="space-y-3">

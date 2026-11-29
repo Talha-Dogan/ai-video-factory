@@ -1,0 +1,85 @@
+"use server";
+import {revalidatePath} from "next/cache";
+import {db} from "@/lib/db";
+import {requireUser} from "@/lib/auth/current-user";
+import {planStoryboard,createPlans} from "@/lib/production/storyboard";
+import {produceContent} from "@/lib/production/content";
+import {produceVoice} from "@/lib/production/voice";
+import {sceneSpec} from "@/lib/production/scene-spec";
+import {timeline} from "@/lib/production/timeline";
+import {agent,budgetCheck} from "@/lib/production/agent";
+import {z} from "zod";
+import type {ProjectStatus} from "@/generated/prisma/client";
+
+export async function productionAction(id:string,_previous:string,form:FormData){
+  const user=await requireUser();
+  const project=await db.project.findFirstOrThrow({where:{id,userId:user.id}});
+  const intent=form.get("intent");
+  let claimed:ProjectStatus|undefined;
+  async function claim(from:ProjectStatus[],to:ProjectStatus){
+    const r=await db.project.updateMany({where:{id,userId:user.id,status:{in:from},updatedAt:project.updatedAt},data:{status:to}});
+    if(!r.count)throw new Error("Proje durumu değişti. Sayfayı yenileyin.");
+    claimed=to;
+  }
+  try{
+    if(intent==="content" || intent==="rewrite"){
+      const duration = z.union([z.literal("30"), z.literal("60")]).parse(form.get("duration") ?? "30");
+      await budgetCheck(Number(project.estimatedCost));
+      const allowed:ProjectStatus[]=intent==="rewrite"?["SCRIPT_REVIEW","VOICE_GENERATING"]:["QUEUED"];
+      if(project.status==="RESEARCHING" && Date.now()-project.updatedAt.getTime()>15*60000)allowed.push("RESEARCHING");
+      await claim(allowed,"RESEARCHING");
+      await produceContent(id, duration === "60" ? 60 : 30);
+    }else if(intent==="approve"){
+      const narration=z.string().trim().min(10).max(4000).parse(form.get("narration"));
+      if(project.status!=="SCRIPT_REVIEW")throw new Error("Senaryo inceleme aşamasında değil.");
+      const baseline=await db.script.findFirstOrThrow({where:{projectId:id},orderBy:{createdAt:"desc"},include:{videoConcept:true,versions:{orderBy:{versionNumber:"desc"},take:1}}});
+      const updatedBoard=baseline.versions[0].narrationText===narration?null:await planStoryboard(id,narration,baseline.videoConcept);
+      await db.$transaction(async tx=>{
+        const row=await tx.project.updateMany({where:{id,userId:user.id,status:"SCRIPT_REVIEW"},data:{status:"VOICE_GENERATING"}});
+        if(!row.count)throw new Error("Senaryo zaten işlendi.");
+        const s=await tx.script.findFirstOrThrow({where:{projectId:id},orderBy:{createdAt:"desc"},include:{versions:{orderBy:{versionNumber:"desc"},take:1}}});
+        if(s.versions[0].narrationText!==narration)await tx.scriptVersion.create({data:{scriptId:s.id,versionNumber:s.versions[0].versionNumber+1,narrationText:narration,wordCount:narration.split(/\s+/).length,createdBy:"USER"}});
+        if(updatedBoard)await tx.storyboard.create({data:{scriptId:s.id,scenePlans:{create:createPlans(updatedBoard.value.shots,baseline.videoConcept?.approxDurationSec === 60 ? 60 : 30)}}});
+        await tx.script.update({where:{id:s.id},data:{status:"APPROVED"}});
+        await tx.activityLog.create({data:{projectId:id,userId:user.id,message:"İngilizce senaryo onaylandı."}});
+      });
+    }else if(intent==="voice" || intent==="recording"){
+      const allowed:ProjectStatus[]=["VOICE_GENERATING"];
+      if(project.status==="AUDIO_ANALYZING" && Date.now()-project.updatedAt.getTime()>5*60000)allowed.push("AUDIO_ANALYZING");
+      await claim(allowed,"AUDIO_ANALYZING");await produceVoice(id,intent==="recording");
+    }else if(intent==="render"){
+      const input=await timeline(id);
+      await db.$transaction(async tx=>{
+        const changed=await tx.project.updateMany({where:{id,userId:user.id,updatedAt:project.updatedAt,status:{in:["REVIEW_REQUIRED","COMPLETED"]}},data:{status:"RENDERING"}});
+        if(!changed.count)throw new Error("Proje değişti. Sayfayı yenileyin.");
+        await tx.renderJob.create({data:{projectId:id,outputFormat:input}});
+        await tx.activityLog.create({data:{projectId:id,message:"MP4 işi render kuyruğuna eklendi."}});
+      });
+    }else if(intent==="edit" || intent==="regenerate"){
+      await claim(["REVIEW_REQUIRED","COMPLETED"],"TIMELINE_BUILDING");
+      const t=await timeline(id),index=t.scenes.findIndex(s=>s.id===form.get("scene"));
+      if(index<0)throw new Error("Sahne bulunamadı.");
+      const scene=t.scenes[index],next=t.scenes[index+1];
+      if(intent==="regenerate"){
+        const output=await agent(id,"SCENE_PLANNING","Return a single JSON SceneSpec with objects (1-8 sphere,cube,ring,cone), layout (orbit,sequence,layers), movement (orbit,push,pan), material (ceramic,metal,glass) and lighting (cool,warm,neutral). Match the shot purpose.",scene,sceneSpec);
+        await db.scene.update({where:{id:scene.id},data:{objects:output.value.objects,camera:output.value,template:output.value.layout}});
+      }else{
+        const end=next?z.coerce.number().int().min(scene.start+1).max(next.end-1).parse(form.get("end")):scene.end;
+        await db.$transaction(async tx=>{
+          await tx.scene.update({where:{id:scene.id},data:{endFrame:end}});
+          if(next)await tx.scene.update({where:{id:next.id},data:{startFrame:end}});
+          for(const c of t.captions){const raw=form.get("caption-"+c.id);if(raw!==null)await tx.captionSegment.update({where:{id:c.id},data:{text:z.string().trim().min(1).max(500).parse(raw)}});}
+        });
+      }
+      await db.project.update({where:{id},data:{status:"REVIEW_REQUIRED"}});
+      await db.activityLog.create({data:{projectId:id,message:"Sahne güncellendi: "+scene.title}});
+    }else throw new Error("Geçersiz işlem.");
+  }catch(error){
+    if(claimed)await db.project.updateMany({where:{id,status:claimed},data:{status:claimed==="RESEARCHING"?(intent==="rewrite"?project.status:"QUEUED"):claimed==="AUDIO_ANALYZING"?"VOICE_GENERATING":project.status}});
+    const msg=error instanceof Error && !(error instanceof z.ZodError) && !error.message.includes("prisma")?error.message.slice(0,350):"İşlem tamamlanamadı. Alanları ve bağlantıları kontrol edin.";
+    await db.activityLog.create({data:{projectId:id,level:"ERROR",message:msg}});
+    return msg;
+  }
+  for(const path of ["production","overview","concepts","research","scripts","voice","scenes","editor","renders","library","logs"])revalidatePath("/dashboard/"+path);
+  return "Kaydedildi.";
+}

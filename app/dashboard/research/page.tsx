@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Microscope } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -15,11 +16,12 @@ export default async function ResearchPage() {
         title="Araştırma Stüdyosu"
         description="Seçilen konular için toplanan kaynaklar ve doğrulanmış olgu iddiaları"
       />
+      <Link className="mb-4 inline-block text-accent underline" href="/dashboard/production">Üretim projesini aç</Link>
       {sources.length === 0 ? (
         <EmptyState
           icon={Microscope}
           title="Henüz bir araştırma kaydı yok"
-          description="Research Agent, bir konu seçildiğinde akademik ve resmi kaynakları burada listeleyecek (Milestone 3)."
+          description="Research Agent, bir konu seçildiğinde akademik ve resmi kaynakları burada listeleyecek."
         />
       ) : (
         <ul className="space-y-3">

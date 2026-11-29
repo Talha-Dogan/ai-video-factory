@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Lightbulb } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -16,11 +17,12 @@ export default async function ConceptsPage() {
         title="Video Konseptleri"
         description="Editorial Agent tarafından seçilen konular için üretilen video konseptleri"
       />
+      <Link className="mb-4 inline-block text-accent underline" href="/dashboard/production">Üretim projesini aç</Link>
       {concepts.length === 0 ? (
         <EmptyState
           icon={Lightbulb}
           title="Henüz bir video konsepti yok"
-          description="Bir trend konusu seçildiğinde Editorial Agent burada bir başlık, kanca ve hikaye anlatım açısı üretecek (Milestone 3)."
+          description="Bir trend konusu seçildiğinde Editorial Agent burada bir başlık, kanca ve hikaye anlatım açısı üretecek."
         />
       ) : (
         <ul className="space-y-3">

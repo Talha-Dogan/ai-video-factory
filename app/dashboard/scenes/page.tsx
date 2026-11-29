@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Boxes } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -15,11 +16,12 @@ export default async function ScenesPage() {
         title="Sahne Stüdyosu"
         description="Prosedürel 3B/2B sahne spesifikasyonları ve render durumları"
       />
+      <Link className="mb-4 inline-block text-accent underline" href="/dashboard/production">Üretim projesini aç</Link>
       {scenes.length === 0 ? (
         <EmptyState
           icon={Boxes}
           title="Henüz bir sahne spesifikasyonu yok"
-          description="Scene Planning Agent, onaylı ses zaman çizelgesinden SceneSpec JSON üretecek ve Three.js/Remotion motoru burada önizlenecek (Milestone 5)."
+          description="Scene Planning Agent, onaylı ses zaman çizelgesinden SceneSpec JSON üretecek ve Three.js/Remotion motoru burada önizlenecek."
         />
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

@@ -1,14 +1,17 @@
 import "dotenv/config";
 import { Worker } from "bullmq";
+import { exportJob } from "@/lib/production/render";
+import {dispatchQueuedRenders} from "./render-dispatch";
 import { redis } from "@/lib/redis";
 import { PIPELINE_QUEUE_NAME, type PipelineJobData } from "@/lib/queue/pipeline";
 
-// Stage processors land with the milestones that implement each agent
-// (Research Agent, Script Agent, Scene Agent, Render worker, ...).
-// This worker only proves the queue/connection infrastructure works end to end.
 const worker = new Worker<PipelineJobData>(
   PIPELINE_QUEUE_NAME,
   async (job) => {
+    if (job.data.stage === "rendering" && job.data.renderJobId) {
+      await exportJob(job.data.renderJobId, job.data.projectId);
+      return;
+    }
     throw new Error(
       `No processor implemented yet for pipeline stage "${job.data.stage}"`
     );
@@ -19,6 +22,17 @@ const worker = new Worker<PipelineJobData>(
 worker.on("ready", () => {
   console.log(`[pipeline-worker] listening on queue "${PIPELINE_QUEUE_NAME}"`);
 });
+
+let dispatching = false;
+async function dispatch() {
+  if (dispatching) return;
+  dispatching = true;
+  try { await dispatchQueuedRenders(); }
+  catch { console.error("Render kuyruğu okunamadı. Tekrar denenecek."); }
+  finally { dispatching = false; }
+}
+void dispatch();
+setInterval(dispatch, 5000).unref();
 
 worker.on("failed", (job, err) => {
   console.error(`[pipeline-worker] job ${job?.id} failed:`, err.message);

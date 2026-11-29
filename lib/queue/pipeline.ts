@@ -20,6 +20,7 @@ export type PipelineStage =
 export interface PipelineJobData {
   projectId: string;
   stage: PipelineStage;
+  renderJobId?: string;
 }
 
 declare global {

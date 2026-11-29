@@ -10,12 +10,12 @@ export function ModelConfigRow({
   record: { modelId: string; fallbackModelId: string | null } | null;
 }) {
   return (
-    <form action={saveModelConfigAction} className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2 py-2">
+    <form id={`model-${agentRole}`} action={saveModelConfigAction} className="grid scroll-mt-16 grid-cols-[1fr_1fr_1fr_auto] items-center gap-2 py-2 target:outline target:outline-accent">
       <input type="hidden" name="agentRole" value={agentRole} />
       <span className="text-sm text-text">{label}</span>
       <input
         name="modelId"
-        defaultValue={record?.modelId ?? ""}
+        defaultValue={record?.modelId ?? (agentRole === "TREND" ? "openrouter/free" : "")}
         placeholder="örn. openai/gpt-4o-mini"
         className="rounded-md border border-border bg-surface-2 px-2 py-1.5 text-xs text-text outline-none focus:border-accent"
       />

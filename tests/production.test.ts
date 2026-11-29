@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {wordsFromAlignment,sceneBounds,alignedSceneBounds} from "../lib/production/timing";
+import {inspectMp4} from "../lib/production/mp4";
+import {mp3Duration} from "../lib/production/audio-duration";
+import {sceneSpec, readDirection, defaultDirection} from "../lib/production/scene-spec";
+import {parseCompletion,parseAgentJson} from "../lib/production/router-response";
+import {z} from "zod";
+import {renderSnapshot} from "../lib/production/render-spec";
+
+test("render jobs reject gaps, unsafe media paths and out-of-range captions",()=>{
+  const job={fps:30,frames:30,audioFile:"voice.mp3",
+    captions:[{start:2,end:28,text:"Opening"}],scenes:[{...defaultDirection,objects:["sphere"],title:"Opening",start:0,end:30}]};
+  assert.ok(renderSnapshot.safeParse(job).success);
+  assert.ok(!renderSnapshot.safeParse({...job,frames:31}).success);
+  assert.ok(!renderSnapshot.safeParse({...job,audioFile:"../voice.mp3"}).success);
+  assert.ok(!renderSnapshot.safeParse({...job,captions:[{start:2,end:31,text:"Opening"}]}).success);
+});
+
+test("the renderer accepts only registered objects, materials and camera movements",()=>{
+  const valid={...defaultDirection,objects:["ring","cube"]};
+  assert.deepEqual(sceneSpec.parse(valid),valid);
+  for(const invalid of [{objects:[]},{objects:["javascript"]},{layout:"unknown"},{movement:"eval"}])
+    assert.equal(sceneSpec.safeParse({...valid,...invalid}).success,false);
+  assert.deepEqual(readDirection({movement:"legacy dolly"}),defaultDirection);
+});
+test("agent contracts reject missing narration and accept fenced JSON",()=>{
+  const script=z.object({narrationText:z.string().min(1)});
+  assert.equal(parseAgentJson('```json\n{"narrationText":"Hello."}\n```',script).narrationText,"Hello.");
+  assert.throws(()=>parseAgentJson('{"narrationText":""}',script));
+  assert.throws(()=>parseCompletion({choices:[]}));
+});
+test("MP3 duration includes complete frames and rejects truncated speech",()=>{
+  const frame=Buffer.alloc(Math.floor(144000*128/44100));
+  frame.set([255,251,144,0]);
+  assert.equal(mp3Duration(Buffer.concat([frame,frame])),2304/44100);
+  assert.throws(()=>mp3Duration(frame.subarray(0,-1)));
+});
+test("character alignment uses actual start and end times",()=>{
+  assert.deepEqual(wordsFromAlignment({characters:["a"," ","b"],character_start_times_seconds:[0,.2,.4],character_end_times_seconds:[.1,.3,.8]}),[{word:"a",startTimeSec:0,endTimeSec:.1},{word:"b",startTimeSec:.4,endTimeSec:.8}]);
+  assert.throws(()=>wordsFromAlignment({characters:["a"],character_start_times_seconds:[],character_end_times_seconds:[]}));
+});
+test("timeline covers all audio frames exactly, even for very short shots",()=>{
+  const shots=sceneBounds([.001,5,1],181);assert.equal(shots[0].startFrame,0);assert.equal(shots[2].endFrame,181);
+  shots.forEach((shot,i)=>{assert.ok(shot.endFrame>shot.startFrame);if(i)assert.equal(shot.startFrame,shots[i-1].endFrame);});
+  assert.throws(()=>sceneBounds([1,1,1],2));
+});
+test("a matching narration passage starts the shot on the recorded word",()=>{
+  const plans=[{approxDurationSec:1,narrationPassage:"First."},{approxDurationSec:1,narrationPassage:"Then look!"}];
+  const words=[{word:"First.",startTimeSec:0},{word:"Then",startTimeSec:1.2},{word:"look!",startTimeSec:1.5}];
+  assert.deepEqual(alignedSceneBounds(plans,words,60),[{startFrame:0,endFrame:36},{startFrame:36,endFrame:60}]);
+});
+test("reject empty, truncated or trackless MP4",()=>{
+  for(const data of [Buffer.alloc(0),Buffer.from("000000146d646174","hex"),Buffer.from("000000096d64617400","hex")])assert.throws(()=>inspectMp4(data));
+});

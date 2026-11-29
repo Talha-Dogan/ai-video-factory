@@ -31,6 +31,9 @@ export function ProviderKeyCard({
 }) {
   const maskedKey = record?.encryptedApiKey ? maskSecret(decryptSecret(record.encryptedApiKey)) : null;
   const status = record?.lastTestStatus ?? "UNTESTED";
+  const emptyPlaceholder = provider === "WEB_SEARCH"
+    ? "İsteğe bağlı — Brave Search anahtarını daha sonra ekleyebilirsiniz"
+    : "API anahtarını girin";
 
   return (
     <div className="rounded-lg border border-border bg-surface p-5">
@@ -47,7 +50,7 @@ export function ProviderKeyCard({
         <input
           type="password"
           name="apiKey"
-          placeholder={maskedKey ? `Kayıtlı: ${maskedKey} — değiştirmek için yeni anahtar girin` : "API anahtarını girin"}
+          placeholder={maskedKey ? `Kayıtlı: ${maskedKey} - değiştirmek için yeni anahtar girin` : emptyPlaceholder}
           className="flex-1 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm text-text outline-none focus:border-accent"
         />
         <button

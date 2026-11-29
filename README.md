@@ -9,11 +9,7 @@ yerel geliştirme ortamını ayağa kaldırmak içindir.
 
 ## Durum
 
-**Milestone 1 — Foundation** tamamlandı: Next.js + TypeScript uygulaması, PostgreSQL
-(Prisma) veritabanı şeması, oturum tabanlı kimlik doğrulama, 13 bölümlü panel iskeleti
-ve şifrelenmiş anahtar saklayan API Ayarları sayfası çalışır durumda. Diğer tüm sayfalar
-gerçek (sahte olmayan) veritabanı sorguları kullanır ve henüz bağlanmamış özellikler için
-hangi milestone'da geleceğini açıkça belirtir.
+Trend keşfi ve proje seçimi panelde kullanılabilir. Seçilen projenin araştırma, İngilizce senaryo onayı, ElevenLabs, sahne düzenleme, Remotion önizleme ve MP4 dışa aktarımı için **Proje üretimi** sayfasını açın. Kurulum, doğrulama ve yerel medya saklama ayrıntıları [RENDERING.md](RENDERING.md) dosyasındadır. Tam uçtan uca doğrulama gerçek sağlayıcı hesabı, kurulu render paketleri ve çalışan worker gerektirir.
 
 ## Gereksinimler
 

@@ -1,3 +1,4 @@
+import {VoicePicker} from "@/components/settings/voice-picker";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ProviderKeyCard } from "@/components/settings/provider-key-card";
 import { ModelConfigRow } from "@/components/settings/model-config-row";
@@ -68,14 +69,7 @@ export default async function SettingsPage() {
       <section className="rounded-lg border border-border bg-surface p-5">
         <h2 className="text-sm font-semibold text-text">ElevenLabs ses ayarları</h2>
         <form action={saveElevenLabsOptionsAction} className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-          <label className="text-xs text-text-dim">
-            Voice ID
-            <input
-              name="voiceId"
-              defaultValue={String(elevenLabsConfig.voiceId ?? "")}
-              className="mt-1 w-full rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm text-text outline-none focus:border-accent"
-            />
-          </label>
+          <VoicePicker initial={String(elevenLabsConfig.voiceId ?? "")}/>
           <label className="text-xs text-text-dim">
             Model ID
             <input
