@@ -1,5 +1,7 @@
+export const OUTPUT_FPS = 30;
+
 export function outputFrames(duration = 30) {
-  return duration === 60 ? 1800 : 900;
+  return (duration === 60 ? 60 : 30) * OUTPUT_FPS;
 }
 
 export function playback(sourceFrames, duration) {

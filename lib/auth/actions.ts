@@ -37,13 +37,18 @@ export async function setupAction(formData: FormData) {
     redirect("/setup?error=invalid");
   }
 
-  const user = await db.user.create({
-    data: {
-      email: parsed.data.email,
-      passwordHash: await hashPassword(parsed.data.password),
-    },
-  });
+  const passwordHash = await hashPassword(parsed.data.password);
+  const user = await db.$transaction(async (tx) => {
+    // Serialize all first-account submissions, including those from other app instances.
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(8172602)`;
+    if (await tx.user.count()) return null;
+    return tx.user.create({
+      data: { email: parsed.data.email, passwordHash },
+      select: { id: true },
+    });
+  }, { isolationLevel: "ReadCommitted" });
 
+  if (!user) redirect("/login");
   await setSessionCookie(user.id);
   redirect("/dashboard/overview");
 }

@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fork} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {inspectMp4} from '../lib/production/mp4.ts';
+import {assertRenderOutput} from '../lib/production/render-spec.ts';
 
 // A local encoder test with a known tone. It never creates a production record.
 const sampleRate=16000;
@@ -28,6 +29,7 @@ try {
   });
   const meta=inspectMp4(await readFile(file));
   assert.equal(meta.width,1080);assert.equal(meta.height,1920);assert.ok(Math.abs(meta.duration-30)<.12);
+  assertRenderOutput(meta, 30);
   console.log('Verified MP4 with video and audio tracks:',meta);
 } finally {
   await rm(file,{force:true});

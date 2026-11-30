@@ -6,7 +6,7 @@ import {mp3Duration} from "../lib/production/audio-duration";
 import {sceneSpec, readDirection, defaultDirection} from "../lib/production/scene-spec";
 import {parseCompletion,parseAgentJson} from "../lib/production/router-response";
 import {z} from "zod";
-import {renderSnapshot} from "../lib/production/render-spec";
+import {assertRenderOutput,renderSnapshot} from "../lib/production/render-spec";
 
 test("render jobs reject gaps, unsafe media paths and out-of-range captions",()=>{
   const job={fps:30,frames:30,audioFile:"voice.mp3",
@@ -15,6 +15,19 @@ test("render jobs reject gaps, unsafe media paths and out-of-range captions",()=
   assert.ok(!renderSnapshot.safeParse({...job,frames:31}).success);
   assert.ok(!renderSnapshot.safeParse({...job,audioFile:"../voice.mp3"}).success);
   assert.ok(!renderSnapshot.safeParse({...job,captions:[{start:2,end:31,text:"Opening"}]}).success);
+});
+
+test("MP4 quality control accepts the selected cut for shorter and longer narration", () => {
+  for (const [duration, frames] of [[undefined, 882], [30, 942], [60, 1740], [60, 1860]] as const) {
+    const job = renderSnapshot.parse({
+      duration, frames, fps: 30, audioFile: "voice.mp3",
+      captions: [{start: 0, end: frames, text: "Opening"}],
+      scenes: [{...defaultDirection, objects: ["sphere"], title: "Opening", start: 0, end: frames}],
+    });
+    const meta = {width: 1080, height: 1920, duration: duration ?? 30};
+    assert.doesNotThrow(() => assertRenderOutput(meta, job.duration));
+    assert.throws(() => assertRenderOutput({...meta, duration: frames / job.fps}, job.duration));
+  }
 });
 
 test("the renderer accepts only registered objects, materials and camera movements",()=>{

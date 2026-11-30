@@ -1,8 +1,20 @@
 import {z} from "zod";
 import {sceneSpec} from "./scene-spec";
+import {outputFrames, OUTPUT_FPS} from "../../render/cut.mjs";
 
 const frame=z.number().int().nonnegative();
 const range={start:frame,end:frame};
+
+export function assertRenderOutput(
+  meta: { width: number; height: number; duration: number },
+  cutDuration: 30 | 60,
+) {
+  const expectedSeconds = outputFrames(cutDuration) / OUTPUT_FPS;
+  if (meta.width !== 1080 || meta.height !== 1920 || Math.abs(meta.duration - expectedSeconds) > 0.1) {
+    throw new Error("Çözünürlük veya süre kalite kontrolü başarısız.");
+  }
+}
+
 export const renderSnapshot=z.object({
   audioFile:z.string().regex(/^[a-zA-Z0-9_-]+\.mp3$/),
   duration:z.union([z.literal(30),z.literal(60)]).default(30),

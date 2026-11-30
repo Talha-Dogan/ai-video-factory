@@ -1,12 +1,12 @@
 import {mp3Duration} from "./audio-duration";
 import {z} from "zod";
-import {readFile,unlink} from "node:fs/promises";
+import {readFile} from "node:fs/promises";
 import {db} from "@/lib/db";
 import {decryptSecret} from "@/lib/crypto";
 import {alignment,wordsFromAlignment,alignedSceneBounds,FPS} from "./timing";
 import {sceneSpec,defaultDirection,primitives} from "./scene-spec";
 import {budgetCheck} from "./agent";
-import {mediaPath,storeAudio} from "./storage";
+import {mediaPath,removeMedia,storeAudio} from "./storage";
 export async function produceVoice(projectId:string,recording=false){
   const script=await db.script.findFirstOrThrow({where:{projectId,status:"APPROVED"},orderBy:{createdAt:"desc"},include:{versions:{orderBy:{versionNumber:"desc"},take:1},storyboards:{orderBy:{createdAt:"desc"},take:1,include:{scenePlans:{orderBy:{orderIndex:"asc"}}}}}});
   const version=script.versions[0], plans=script.storyboards[0]?.scenePlans;
@@ -40,7 +40,7 @@ export async function produceVoice(projectId:string,recording=false){
     if(!recording)await tx.apiUsage.create({data:{projectId,provider:"ELEVENLABS",characters:version.narrationText.length}});
     await tx.project.update({where:{id:projectId},data:{status:"REVIEW_REQUIRED"}});
     await tx.activityLog.create({data:{projectId,message:recording?"Roger kaydı eklendi. Altyazılarda sahne başlıkları gösterilir.":"Ses, kelime zamanlamaları ve sahneler oluşturuldu."}});
-  });}catch(error){await unlink(mediaPath(filePath)).catch(()=>{});throw error;}
+  });}catch(error){await removeMedia(filePath).catch(()=>{});throw error;}
 }
 
 async function synthesize(narration:string){

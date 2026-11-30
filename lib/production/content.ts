@@ -13,8 +13,7 @@ const claim=z.object({claim:text,sourceIndex:z.number().int().nonnegative(),conf
 export async function produceContent(projectId:string,duration:30|60){
   const project=await db.project.findUniqueOrThrow({where:{id:projectId},include:{trendCandidate:true}});
   const trend=project.trendCandidate;
-  if(!trend)throw new Error("Projenin kaynak konusu eksik.");
-  const evidence:{url:string;title:string;summary:string;sourceType:SourceType;publicationDate:Date|null}[]=trend.sourceUrls.map(url=>({url,title:trend.topicName,summary:JSON.stringify(trend.engagementMetrics).slice(0,1600),sourceType:"OTHER",publicationDate:null}));
+  const evidence:{url:string;title:string;summary:string;sourceType:SourceType;publicationDate:Date|null}[]=trend?trend.sourceUrls.map(url=>({url,title:trend.topicName,summary:JSON.stringify(trend.engagementMetrics).slice(0,1600),sourceType:"OTHER",publicationDate:null})):[];
   const search=await agent(projectId,"RESEARCH","Return {query}: a concise English academic search query for the science or history behind this topic. Do not include a viral video title.",project.topic,z.object({query:z.string().min(2).max(160)}));
   try{evidence.push(...await academicSources(search.value.query));}
   catch{await db.activityLog.create({data:{projectId,level:"WARN",message:"Akademik arama kullanılamadı. Erişilebilen kaynaklarla devam edildi."}});}

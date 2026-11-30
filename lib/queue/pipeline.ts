@@ -1,7 +1,8 @@
 import { Queue } from "bullmq";
 import { redis } from "@/lib/redis";
+import { PIPELINE_QUEUE_NAME } from "./config";
 
-export const PIPELINE_QUEUE_NAME = "video-pipeline";
+export { PIPELINE_QUEUE_NAME };
 
 export type PipelineStage =
   | "trend_scanning"

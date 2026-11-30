@@ -3,13 +3,15 @@ import {createReadStream} from "node:fs";
 import {Readable} from "node:stream";
 import {db} from "@/lib/db";
 import {getCurrentUser} from "@/lib/auth/current-user";
-import {mediaPath} from "@/lib/production/storage";
+import {mediaPath,signedMediaUrl} from "@/lib/production/storage";
 export async function GET(req:Request,{params}:{params:Promise<{id:string}>}){
   const user=await getCurrentUser();if(!user)return new Response(null,{status:401});
   const {id}=await params,url=new URL(req.url),audio=url.searchParams.get("type")==="audio";
   const where={id,project:{userId:user.id}};
   const asset=audio?await db.audioAsset.findFirst({where}):await db.generatedVideo.findFirst({where});
   if(!asset?.filePath)return new Response(null,{status:404});
+  const remote=await signedMediaUrl(asset.filePath,url.searchParams.has("download"));
+  if(remote)return Response.redirect(remote,302);
   const file=mediaPath(asset.filePath);
   const info=await stat(file).catch(()=>null);
   if(!info?.isFile() || !info.size)return new Response(null,{status:404});

@@ -1,5 +1,6 @@
 "use server";
 import {revalidatePath} from "next/cache";
+import {redirect} from "next/navigation";
 import {db} from "@/lib/db";
 import {requireUser} from "@/lib/auth/current-user";
 import {planStoryboard,createPlans} from "@/lib/production/storyboard";
@@ -11,6 +12,27 @@ import {agent,budgetCheck} from "@/lib/production/agent";
 import {z} from "zod";
 import type {ProjectStatus} from "@/generated/prisma/client";
 
+export async function createProjectAction(_previous:string,form:FormData){
+  const user=await requireUser();
+  const parsed=z.string().trim().min(3).max(200).safeParse(form.get("topic"));
+  if(!parsed.success)return "Konuyu en az 3 karakterle yazın.";
+  const topic=parsed.data;
+  let projectId:string|undefined;
+  try{
+    await budgetCheck();
+    const project=await db.project.create({data:{userId:user.id,title:topic,topic,status:"RESEARCHING"}});
+    projectId=project.id;
+    await db.activityLog.create({data:{userId:user.id,projectId,message:"Konu elle girildi: "+topic}});
+    await produceContent(projectId,30);
+  }catch(error){
+    const msg=error instanceof Error?error.message.slice(0,350):"İşlem tamamlanamadı.";
+    if(!projectId)return msg;
+    await db.project.update({where:{id:projectId},data:{status:"QUEUED"}});
+    await db.activityLog.create({data:{projectId,level:"ERROR",message:msg}});
+  }
+  revalidatePath("/dashboard/production");revalidatePath("/dashboard/overview");
+  redirect("/dashboard/production?project="+projectId);
+}
 export async function productionAction(id:string,_previous:string,form:FormData){
   const user=await requireUser();
   const project=await db.project.findFirstOrThrow({where:{id,userId:user.id}});
@@ -80,6 +102,6 @@ export async function productionAction(id:string,_previous:string,form:FormData)
     await db.activityLog.create({data:{projectId:id,level:"ERROR",message:msg}});
     return msg;
   }
-  for(const path of ["production","overview","concepts","research","scripts","voice","scenes","editor","renders","library","logs"])revalidatePath("/dashboard/"+path);
+  for(const path of ["production","overview","library","logs"])revalidatePath("/dashboard/"+path);
   return "Kaydedildi.";
 }
