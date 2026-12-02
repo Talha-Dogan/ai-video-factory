@@ -11,6 +11,7 @@
     "test:render": "node --import tsx scripts/check-render.mjs",
     "worker": "tsx watch workers/pipeline-worker.ts",
     "worker:prod": "tsx workers/pipeline-worker.ts",
+    "worker:once": "tsx scripts/render-queued.ts",
     "db:deploy": "prisma migrate deploy",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio"
