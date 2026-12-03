@@ -28,7 +28,7 @@ result.build = run("tools/build.mjs", [WORK]);
 if (result.build.exit !== 0) { fs.writeFileSync(path.join(WORK, "result.json"), JSON.stringify(result, null, 2)); process.exit(0); }
 
 result.stage = "export";
-result.export = run("tools/export.mjs", [WORK, "--workers", "2"]);
+result.export = run("tools/export.mjs", [WORK, "--workers", "4"]);
 const captioned = path.join(WORK, "renders", "final-captions.mp4");
 const plain = path.join(WORK, "renders", "final.mp4");
 const video = fs.existsSync(captioned) ? captioned : plain;

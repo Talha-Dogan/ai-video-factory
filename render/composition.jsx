@@ -3,6 +3,7 @@ import {AbsoluteFill,Audio,useCurrentFrame,delayRender,continueRender,cancelRend
 import * as THREE from 'three';
 import {playback, sourceFrame} from './cut.mjs';
 import {pose,cameraAt} from './motion.mjs';
+import {buildAnatomy,animateAnatomy,buildMolecule} from './models.mjs';
 
 const shapes={
   sphere:()=>new THREE.SphereGeometry(.66,36,28),
@@ -10,30 +11,45 @@ const shapes={
   cube:()=>new THREE.BoxGeometry(.96,.96,.96),
   cone:()=>new THREE.ConeGeometry(.6,1.25,32),
 };
+function buildAbstract(spec){
+  const group=new THREE.Group();
+  spec.objects.forEach((shape,i)=>{
+    const geo=shapes[shape]();const mat=new THREE.MeshStandardMaterial({color:[0x68daf0,0xf2bb73,0xb7e6ec][i%3],roughness:spec.material==='metal'?.16:.36,metalness:spec.material==='metal'?.8:.2,transparent:spec.material==='glass',opacity:spec.material==='glass'?.58:1});
+    const obj=new THREE.Mesh(geo,mat);
+    obj.position.set(...pose(spec.layout,i,spec.objects.length));
+    if(i)obj.scale.setScalar(.64);group.add(obj);
+  });
+  return group;
+}
+function disposeTree(object){
+  object.traverse(o=>{o.geometry?.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{m.map?.dispose();m.dispose();});}});
+}
 function Diagram({shot,progress}){
   const ref=useRef(null),runtime=useRef(null);
   const [handle]=useState(()=>delayRender('3D scene'));
+  const spec=shot.spec;
   useLayoutEffect(()=>{
     try {
       const renderer=new THREE.WebGLRenderer({canvas:ref.current,antialias:true,alpha:true,preserveDrawingBuffer:true});
       renderer.setSize(780,820,false);
       const world=new THREE.Scene(), camera=new THREE.PerspectiveCamera(39,780/820,.1,50);
       camera.position.z=5.4;
-      world.add(new THREE.HemisphereLight(shot.lighting==='warm'?0xffe3ba:shot.lighting==='neutral'?0xffffff:0xe8fbff,0x13395d,2));
+      world.add(new THREE.HemisphereLight(spec.lighting==='warm'?0xffe3ba:spec.lighting==='neutral'?0xffffff:0xe8fbff,0x13395d,2));
       const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(3,5,4);world.add(light);
-      const group=new THREE.Group();world.add(group);
-      shot.objects.forEach((shape,i)=>{
-        const geo=shapes[shape]();const mat=new THREE.MeshStandardMaterial({color:[0x68daf0,0xf2bb73,0xb7e6ec][i%3],roughness:shot.material==='metal'?.16:.36,metalness:shot.material==='metal'?.8:.2,transparent:shot.material==='glass',opacity:shot.material==='glass'?.58:1});
-        const obj=new THREE.Mesh(geo,mat);
-        obj.position.set(...pose(shot.layout,i,shot.objects.length));
-        if(i)obj.scale.setScalar(.64);group.add(obj);
-      });
-      runtime.current={renderer,world,camera,group};
+      const subject=spec.kind==='anatomy'?buildAnatomy(spec.part,spec.mood):spec.kind==='molecule'?buildMolecule(spec.name):buildAbstract(spec);
+      const group=new THREE.Group();group.add(subject);world.add(group);
+      runtime.current={renderer,world,camera,group,subject};
       renderer.render(world,camera);
-      return ()=>{group.children.forEach(o=>{o.geometry.dispose();o.material.dispose()});renderer.dispose();runtime.current=null;};
+      return ()=>{disposeTree(group);renderer.dispose();runtime.current=null;};
     }catch(error){cancelRender(error);}
   },[shot]);
-  useLayoutEffect(()=>{const r=runtime.current;if(!r)return;r.group.rotation.set(.12*Math.sin(progress*3),progress*.4,-.12);r.camera.position.set(...cameraAt(shot.movement,progress));r.camera.lookAt(0,0,0);r.renderer.render(r.world,r.camera);},[shot,progress]);
+  useLayoutEffect(()=>{
+    const r=runtime.current;if(!r)return;
+    if(spec.kind!=='abstract')animateAnatomy(r.subject,spec.kind==='anatomy'?spec.part:null,progress,spec.kind==='anatomy'?spec.mood:null);
+    r.group.rotation.set(.12*Math.sin(progress*3),progress*.4,-.12);
+    r.camera.position.set(...cameraAt(spec.movement,progress));r.camera.lookAt(0,0,0);
+    r.renderer.render(r.world,r.camera);
+  },[shot,progress]);
   useEffect(()=>{continueRender(handle)},[handle]);
   return <canvas ref={ref} style={{width:'100%',height:'100%'}}/>;
 }

@@ -13,7 +13,7 @@ export interface SandboxResult {ok:boolean; stage:string; textCheck:string|null;
 export async function runAnimateSandbox(hostDir:string):Promise<SandboxResult>{
   const name="animate-render-"+randomUUID();
   const args=["run","--rm","--name",name,
-    "--network","none","--cpus","2","--memory","2g","--memory-swap","2g","--pids-limit","256",
+    "--network","none","--cpus","4","--memory","3g","--memory-swap","3g","--pids-limit","256",
     "--security-opt","no-new-privileges",
     "-v",hostDir+":/work:rw",
     ANIMATE_SANDBOX_IMAGE];

@@ -93,8 +93,9 @@ export async function productionAction(id:string,_previous:string,form:FormData)
       if(index<0)throw new Error("Sahne bulunamadı.");
       const scene=t.scenes[index],next=t.scenes[index+1];
       if(intent==="regenerate"){
-        const output=await agent(id,"SCENE_PLANNING","Return a single JSON SceneSpec with objects (1-8 sphere,cube,ring,cone), layout (orbit,sequence,layers), movement (orbit,push,pan), material (ceramic,metal,glass) and lighting (cool,warm,neutral). Match the shot purpose.",scene,sceneSpec);
-        await db.scene.update({where:{id:scene.id},data:{objects:output.value.objects,camera:output.value,template:output.value.layout}});
+        const output=await agent(id,"SCENE_PLANNING","Return a single JSON SceneSpec matching the shot's purpose/description. spec is ONE of: {kind:\"abstract\",objects (1-8 of sphere,cube,ring,cone),layout (orbit,sequence,layers),movement (orbit,push,pan),material (ceramic,metal,glass),lighting (cool,warm,neutral)}; {kind:\"anatomy\",part (human,brain,heart),mood (calm,distressed,focused),movement,lighting} if the shot is genuinely about a human body/brain/heart; {kind:\"molecule\",name (water,methane,carbon-dioxide,benzene),movement,lighting} if the shot is genuinely about exactly one of those four molecules. Prefer anatomy/molecule over abstract when they truly match; never invent a different molecule name.",scene,sceneSpec);
+        const value=output.value,template=value.kind==="abstract"?value.layout:value.kind,objects=value.kind==="abstract"?value.objects:[];
+        await db.scene.update({where:{id:scene.id},data:{objects,camera:value,template}});
       }else{
         const end=next?z.coerce.number().int().min(scene.start+1).max(next.end-1).parse(form.get("end")):scene.end;
         await db.$transaction(async tx=>{

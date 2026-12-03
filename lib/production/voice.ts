@@ -37,7 +37,8 @@ export async function produceVoice(projectId:string,recording=false){
       // Animate engine reads ScenePlan+bounds directly at render time; it has no native Scene-row representation (objects/camera/template are native-only).
       if(project.engine!=="NATIVE")continue;
       const visual = Array.isArray(p.mainObjects) ? {...defaultDirection,objects:primitives.parse(p.mainObjects)} : sceneSpec.parse(p.mainObjects);
-      const spec={scenePlanId:p.id,sceneIndex:i,...bounds[i],template:visual.layout,environment:p.environment,objects:visual.objects,camera:visual,actions:p.animationActions ?? []};
+      const template=visual.kind==="abstract"?visual.layout:visual.kind, objects=visual.kind==="abstract"?visual.objects:[];
+      const spec={scenePlanId:p.id,sceneIndex:i,...bounds[i],template,environment:p.environment,objects,camera:visual,actions:p.animationActions ?? []};
       await tx.scene.upsert({where:{projectId_sceneIndex:{projectId,sceneIndex:i}},create:{projectId,...spec},update:spec});
     }
     if(!recording)await tx.apiUsage.create({data:{projectId,provider:"ELEVENLABS",characters:version.narrationText.length}});

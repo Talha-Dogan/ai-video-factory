@@ -3,7 +3,7 @@ import {test} from "node:test";
 import {wordsFromAlignment,sceneBounds,alignedSceneBounds} from "../lib/production/timing";
 import {inspectMp4} from "../lib/production/mp4";
 import {mp3Duration} from "../lib/production/audio-duration";
-import {sceneSpec, readDirection, defaultDirection} from "../lib/production/scene-spec";
+import {sceneSpec, readSpec, defaultDirection} from "../lib/production/scene-spec";
 import {parseCompletion,parseAgentJson} from "../lib/production/router-response";
 import {z} from "zod";
 import {assertRenderOutput,renderSnapshot} from "../lib/production/render-spec";
@@ -12,7 +12,7 @@ import {pickAutomaticStyle,AVAILABLE_ANIMATE_STYLES} from "../lib/production/ani
 
 test("render jobs reject gaps, unsafe media paths and out-of-range captions",()=>{
   const job={fps:30,frames:30,audioFile:"voice.mp3",
-    captions:[{start:2,end:28,text:"Opening"}],scenes:[{...defaultDirection,objects:["sphere"],title:"Opening",start:0,end:30}]};
+    captions:[{start:2,end:28,text:"Opening"}],scenes:[{spec:defaultDirection,title:"Opening",start:0,end:30}]};
   assert.ok(renderSnapshot.safeParse(job).success);
   assert.ok(!renderSnapshot.safeParse({...job,frames:31}).success);
   assert.ok(!renderSnapshot.safeParse({...job,audioFile:"../voice.mp3"}).success);
@@ -24,7 +24,7 @@ test("MP4 quality control accepts the selected cut for shorter and longer narrat
     const job = renderSnapshot.parse({
       duration, frames, fps: 30, audioFile: "voice.mp3",
       captions: [{start: 0, end: frames, text: "Opening"}],
-      scenes: [{...defaultDirection, objects: ["sphere"], title: "Opening", start: 0, end: frames}],
+      scenes: [{spec: defaultDirection, title: "Opening", start: 0, end: frames}],
     });
     const meta = {width: 1080, height: 1920, duration: duration ?? 30};
     assert.doesNotThrow(() => assertRenderOutput(meta, job.duration));
@@ -37,7 +37,15 @@ test("the renderer accepts only registered objects, materials and camera movemen
   assert.deepEqual(sceneSpec.parse(valid),valid);
   for(const invalid of [{objects:[]},{objects:["javascript"]},{layout:"unknown"},{movement:"eval"}])
     assert.equal(sceneSpec.safeParse({...valid,...invalid}).success,false);
-  assert.deepEqual(readDirection({movement:"legacy dolly"}),defaultDirection);
+  assert.deepEqual(readSpec({movement:"legacy dolly"}),defaultDirection);
+});
+test("scenes about a body part or a known molecule render as anatomy/molecule, not forced abstract shapes",()=>{
+  assert.deepEqual(sceneSpec.parse({kind:"anatomy",part:"brain",movement:"orbit",lighting:"cool"}),{kind:"anatomy",part:"brain",mood:"calm",movement:"orbit",lighting:"cool"});
+  assert.deepEqual(sceneSpec.parse({kind:"molecule",name:"benzene",movement:"push",lighting:"neutral"}),{kind:"molecule",name:"benzene",movement:"push",lighting:"neutral"});
+  assert.equal(sceneSpec.safeParse({kind:"molecule",name:"caffeine",movement:"push",lighting:"neutral"}).success,false);
+  assert.equal(sceneSpec.safeParse({kind:"anatomy",part:"lungs",movement:"push",lighting:"neutral"}).success,false);
+  // rows/agent output written before "kind" existed still read as abstract scenes
+  assert.equal(readSpec({layout:"orbit",movement:"orbit",material:"ceramic",lighting:"cool",objects:["sphere"]}).kind,"abstract");
 });
 test("agent contracts reject missing narration and accept fenced JSON",()=>{
   const script=z.object({narrationText:z.string().min(1)});

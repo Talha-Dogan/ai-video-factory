@@ -11,7 +11,7 @@ console.log("dir:", dir);
 const seconds = 30;
 const snapshot = {
   engine: "ANIMATE", style: "cut-paper", music: false, captions: true,
-  audioFile: "fixture.mp3", durationSec: seconds, topic: "Benchmark: 30s Shorts render",
+  audioFile: "fixture.mp3", durationSec: seconds, topic: "Benchmark: 30s Shorts render (4 cpu)",
   shots: [
     {key:"shot1",title:"a",narrationPassage:"x",visualDescription:"x",environment:"night",cameraAngle:"x",cameraMovement:"x",lighting:"cool",t0:0,t1:10},
     {key:"shot2",title:"b",narrationPassage:"x",visualDescription:"x",environment:"morning",cameraAngle:"x",cameraMovement:"x",lighting:"warm",t0:10,t1:20},
@@ -31,33 +31,23 @@ await new Promise((resolve,reject)=>{
     "-y","-hide_banner","-loglevel","error","-f","lavfi","-i",`sine=frequency=440:duration=${seconds}`,"-q:a","2","/work/voice/voice.mp3"],
     err=>err?reject(err):resolve());
 });
-console.log("fixture tone written; starting timed render...");
+console.log("fixture tone written; starting timed render (4 cpu / 3g)...");
 
 const name = "animate-bench-" + randomUUID();
-const samples = [];
-const poll = setInterval(() => {
-  execFile("docker", ["stats", name, "--no-stream", "--format", "{{.CPUPerc}} {{.MemUsage}}"], (err, stdout) => {
-    if (!err && stdout.trim()) samples.push(stdout.trim());
-  });
-}, 2000);
-
 const t0 = Date.now();
 const exitCode = await new Promise((resolve) => {
   const child = spawn("docker", ["run","--rm","--name",name,
-    "--network","none","--cpus","2","--memory","2g","--memory-swap","2g","--pids-limit","256",
-    "--security-opt","no-new-privileges","-v",dir+":/work:rw",ANIMATE_SANDBOX_IMAGE], {stdio:["ignore","inherit","inherit"]});
+    "--network","none","--cpus","4","--memory","3g","--memory-swap","3g","--pids-limit","256",
+    "--security-opt","no-new-privileges","-v",dir+":/work:rw",ANIMATE_SANDBOX_IMAGE], {stdio:["ignore","ignore","ignore"]});
   child.on("exit", (code) => resolve(code));
 });
-clearInterval(poll);
 const elapsed = (Date.now() - t0) / 1000;
-console.log(`\n=== BENCH RESULT ===`);
+console.log(`\n=== BENCH RESULT (4 cpu) ===`);
 console.log(`exit code: ${exitCode}, wall time: ${elapsed.toFixed(1)}s for a ${seconds}s 1080x1920 video`);
-console.log(`docker stats samples (${samples.length}):`);
-for (const s of samples) console.log("  " + s);
 try {
   const result = JSON.parse(await readFile(path.join(dir, "result.json"), "utf8"));
   console.log("ok:", result.ok, "textCheck:", result.textCheck);
   const fmt = result.ffprobe?.format;
   if (fmt) console.log("output size:", (Number(fmt.size)/1e6).toFixed(2), "MB, duration:", fmt.duration);
 } catch (e) { console.log("no result.json:", e.message); }
-console.log("piece dir (not auto-deleted for inspection):", dir);
+console.log("piece dir:", dir);
