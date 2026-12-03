@@ -21,8 +21,10 @@ const audio='data:audio/wav;base64,'+tone.toString('base64');
 
 const specs=[
   {kind:'abstract',objects:['sphere','ring'],layout:'layers',movement:'push',material:'ceramic',lighting:'warm'},
-  {kind:'anatomy',part:'heart',mood:'distressed',movement:'orbit',lighting:'cool'},
+  {kind:'anatomy',part:'lungs',mood:'calm',movement:'orbit',lighting:'cool'}, // no procedural fallback exists for lungs: proves the real GLTF asset path, not a silent fallback
   {kind:'molecule',name:'benzene',movement:'pan',lighting:'neutral'},
+  {kind:'object',item:'medical-female-01',movement:'orbit',lighting:'warm'}, // library asset (public/library/), proves buildObject's GLTF path
+  {kind:'object',item:'shoes-8202cb5f',movement:'pan',lighting:'neutral'}, // objaverse-clean-glb source (distinct from simready/rocketbox above)
 ];
 
 for (const spec of specs) {

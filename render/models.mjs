@@ -1,4 +1,50 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {staticFile} from 'remotion';
+
+// Real CT-scan organ meshes (CC BY 4.0, codepawl/ct-anatomy-glb — see public/anatomy/ATTRIBUTION.md)
+// instead of a hand-drawn approximation, for every part that has one.
+const ANATOMY_GLB = {
+  brain: 's0690_brain.glb', heart: 's0690_heart.glb', lungs: 's0690_lungs.glb', liver: 's0690_liver.glb',
+  kidneys: 's0690_kidneys.glb', spine: 's0690_spine.glb', ribcage: 's0690_ribcage.glb', pelvis: 's0690_pelvis.glb',
+  'digestive-tract': 's0690_digestive_tract.glb', 'aorta-and-veins': 's0690_aorta_and_veins.glb',
+};
+// General categorized library (CC-BY-4.0/MIT, non-branded — see public/library/ATTRIBUTION.md):
+// electronics, home, vehicle (vehicles + hand/power tools), clothing, and real rigged human
+// avatars by profession, pulled from an existing catalog instead of drawn procedurally.
+const LIBRARY_GLB = {
+  computer_desktop_tower_a01: 'electronics/computer_desktop_tower_a01.glb', computer_keyboard_a01: 'electronics/computer_keyboard_a01.glb',
+  computer_monitor_office_a01: 'electronics/computer_monitor_office_a01.glb', phone_reception_b01: 'electronics/phone_reception_b01.glb',
+  sofa_soft_b02: 'home/sofa_soft_b02.glb', furniture_table_coffee_low_a01: 'home/furniture_table_coffee_low_a01.glb',
+  kitchenware_bowl_c01: 'home/kitchenware_bowl_c01.glb', furniture_workbench_modular_a01: 'home/furniture_workbench_modular_a01.glb',
+  vehicle_forklift_blue_a01: 'vehicle/vehicle_forklift_blue_a01.glb', handTool_torque_wrench_a01: 'vehicle/handTool_torque_wrench_a01.glb', powerTool_drill_a01: 'vehicle/powerTool_drill_a01.glb',
+  clogs_hospital_a01: 'clothing/clogs_hospital_a01.glb', ppe_gloves_chemical_a01: 'clothing/ppe_gloves_chemical_a01.glb', ppe_eyeProtection_safetyGlasses_a01: 'clothing/ppe_eyeProtection_safetyGlasses_a01.glb',
+  'shirt-745d0d18': 'clothing/shirt-745d0d18.glb', 'shoes-8202cb5f': 'clothing/shoes-8202cb5f.glb', 'hat-8508094a': 'clothing/hat-8508094a.glb', 'beanie-hat-25cb3b05': 'clothing/beanie-hat-25cb3b05.glb', 'glasses-d25f2b7d': 'clothing/glasses-d25f2b7d.glb',
+  'business-female-01': 'human/business-female-01.glb', 'medical-female-01': 'human/medical-female-01.glb', 'police-male-01': 'human/police-male-01.glb',
+  'construction-male-01': 'human/construction-male-01.glb', 'pilot-female-01': 'human/pilot-female-01.glb', 'sports-female-01': 'human/sports-female-01.glb', 'fire-female-01': 'human/fire-female-01.glb',
+};
+
+let loaderInstance;
+function gltfLoader() { return loaderInstance ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); }
+// Loads one real mesh (organ or library object) and normalises it to roughly the same bounding
+// size our procedural models use, so the shared camera framing in composition.jsx needs no
+// per-asset tuning.
+async function loadGlbAsset(publicPath) {
+  const gltf = await gltfLoader().loadAsync(staticFile(publicPath));
+  const scene = gltf.scene;
+  const box = new THREE.Box3().setFromObject(scene), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  scene.position.sub(center);
+  const wrapper = new THREE.Group(); wrapper.add(scene); wrapper.scale.setScalar(1.15 / maxDim);
+  return wrapper;
+}
+async function loadAnatomyAsset(file) { return loadGlbAsset('anatomy/' + file); }
+export async function buildObject(item) {
+  const file = LIBRARY_GLB[item];
+  if (!file) throw new Error('Unknown library item: ' + item);
+  return loadGlbAsset('library/' + file);
+}
 
 // Procedural textures (canvas-based, no external assets) — matches the project's existing
 // "nothing but code" rule for visuals.
@@ -147,10 +193,16 @@ function buildHeart() {
   return g;
 }
 
-export function buildAnatomy(part, mood = 'calm') {
-  if (part === 'brain') return buildBrain();
-  if (part === 'heart') return buildHeart();
-  return buildHuman(mood);
+export async function buildAnatomy(part, mood = 'calm') {
+  if (part === 'human') return buildHuman(mood);
+  const file = ANATOMY_GLB[part];
+  if (!file) throw new Error('Unknown anatomy part: ' + part);
+  try { return await loadAnatomyAsset(file); }
+  catch (err) {
+    if (part === 'brain') return buildBrain();
+    if (part === 'heart') return buildHeart();
+    throw err; // no procedural fallback exists for this part — fail loudly rather than show the wrong organ
+  }
 }
 
 export function animateAnatomy(group, part, progress, mood) {

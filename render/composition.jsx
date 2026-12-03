@@ -1,9 +1,9 @@
-import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import React,{useLayoutEffect,useRef,useState} from 'react';
 import {AbsoluteFill,Audio,useCurrentFrame,delayRender,continueRender,cancelRender} from 'remotion';
 import * as THREE from 'three';
 import {playback, sourceFrame} from './cut.mjs';
 import {pose,cameraAt} from './motion.mjs';
-import {buildAnatomy,animateAnatomy,buildMolecule} from './models.mjs';
+import {buildAnatomy,animateAnatomy,buildMolecule,buildObject} from './models.mjs';
 
 const shapes={
   sphere:()=>new THREE.SphereGeometry(.66,36,28),
@@ -29,19 +29,26 @@ function Diagram({shot,progress}){
   const [handle]=useState(()=>delayRender('3D scene'));
   const spec=shot.spec;
   useLayoutEffect(()=>{
-    try {
-      const renderer=new THREE.WebGLRenderer({canvas:ref.current,antialias:true,alpha:true,preserveDrawingBuffer:true});
-      renderer.setSize(780,820,false);
-      const world=new THREE.Scene(), camera=new THREE.PerspectiveCamera(39,780/820,.1,50);
-      camera.position.z=5.4;
-      world.add(new THREE.HemisphereLight(spec.lighting==='warm'?0xffe3ba:spec.lighting==='neutral'?0xffffff:0xe8fbff,0x13395d,2));
-      const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(3,5,4);world.add(light);
-      const subject=spec.kind==='anatomy'?buildAnatomy(spec.part,spec.mood):spec.kind==='molecule'?buildMolecule(spec.name):buildAbstract(spec);
-      const group=new THREE.Group();group.add(subject);world.add(group);
-      runtime.current={renderer,world,camera,group,subject};
-      renderer.render(world,camera);
-      return ()=>{disposeTree(group);renderer.dispose();runtime.current=null;};
-    }catch(error){cancelRender(error);}
+    let cancelled=false;
+    (async()=>{
+      try {
+        // anatomy/object may load a real mesh asynchronously (render/models.mjs); the render
+        // must wait for it, not capture a half-built scene.
+        const subject=await (spec.kind==='anatomy'?buildAnatomy(spec.part,spec.mood):spec.kind==='molecule'?buildMolecule(spec.name):spec.kind==='object'?buildObject(spec.item):buildAbstract(spec));
+        if(cancelled){disposeTree(subject);return;}
+        const renderer=new THREE.WebGLRenderer({canvas:ref.current,antialias:true,alpha:true,preserveDrawingBuffer:true});
+        renderer.setSize(780,820,false);
+        const world=new THREE.Scene(), camera=new THREE.PerspectiveCamera(39,780/820,.1,50);
+        camera.position.z=5.4;
+        world.add(new THREE.HemisphereLight(spec.lighting==='warm'?0xffe3ba:spec.lighting==='neutral'?0xffffff:0xe8fbff,0x13395d,2));
+        const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(3,5,4);world.add(light);
+        const group=new THREE.Group();group.add(subject);world.add(group);
+        runtime.current={renderer,world,camera,group,subject};
+        renderer.render(world,camera);
+        continueRender(handle);
+      }catch(error){cancelRender(error);}
+    })();
+    return ()=>{cancelled=true;if(runtime.current){disposeTree(runtime.current.group);runtime.current.renderer.dispose();runtime.current=null;}};
   },[shot]);
   useLayoutEffect(()=>{
     const r=runtime.current;if(!r)return;
@@ -50,7 +57,6 @@ function Diagram({shot,progress}){
     r.camera.position.set(...cameraAt(spec.movement,progress));r.camera.lookAt(0,0,0);
     r.renderer.render(r.world,r.camera);
   },[shot,progress]);
-  useEffect(()=>{continueRender(handle)},[handle]);
   return <canvas ref={ref} style={{width:'100%',height:'100%'}}/>;
 }
 export function Film({scenes,captions,audio,frames,duration}){
