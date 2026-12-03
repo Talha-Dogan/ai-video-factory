@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const primitives = z.array(z.enum(["sphere", "cube", "cone", "ring"])).min(1).max(8);
+export const primitives = z.array(z.enum(["sphere", "cube", "cone", "ring", "cylinder", "pyramid", "diamond"])).min(1).max(8);
 // "human" is procedural (render/models.mjs); the rest load a real CT-scan mesh (public/anatomy/,
 // CC BY 4.0, see public/anatomy/ATTRIBUTION.md) instead of a hand-drawn approximation.
 export const anatomyParts = z.enum(["human", "brain", "heart", "lungs", "liver", "kidneys", "spine", "ribcage", "pelvis", "digestive-tract", "aorta-and-veins"]);
