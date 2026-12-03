@@ -1,5 +1,6 @@
 import {VoicePicker} from "@/components/settings/voice-picker";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { Panel } from "@/components/dashboard/panel";
 import { ProviderKeyCard } from "@/components/settings/provider-key-card";
 import { ModelConfigRow } from "@/components/settings/model-config-row";
 import { saveElevenLabsOptionsAction } from "@/lib/settings/actions";
@@ -37,7 +38,7 @@ export default async function SettingsPage() {
       />
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold text-text">Sağlayıcılar</h2>
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-dim">Sağlayıcılar</h2>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ProviderKeyCard
             provider="OPENROUTER"
@@ -66,8 +67,8 @@ export default async function SettingsPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-border bg-surface p-5">
-        <h2 className="text-sm font-semibold text-text">ElevenLabs ses ayarları</h2>
+      <Panel as="section">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-text-dim">ElevenLabs ses ayarları</h2>
         <form action={saveElevenLabsOptionsAction} className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
           <VoicePicker initial={String(elevenLabsConfig.voiceId ?? "")}/>
           <label className="text-xs text-text-dim">
@@ -135,10 +136,10 @@ export default async function SettingsPage() {
             </button>
           </div>
         </form>
-      </section>
+      </Panel>
 
-      <section className="rounded-lg border border-border bg-surface p-5">
-        <h2 className="text-sm font-semibold text-text">Model yapılandırması</h2>
+      <Panel as="section">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-text-dim">Model yapılandırması</h2>
         <p className="mt-1 text-xs text-text-dim">
           Her agent için kullanılacak OpenRouter model ID&apos;si ve isteğe bağlı yedek model.
         </p>
@@ -147,19 +148,19 @@ export default async function SettingsPage() {
             <ModelConfigRow key={role} agentRole={role} label={label} record={byAgent[role] ?? null} />
           ))}
         </div>
-      </section>
+      </Panel>
 
-      <section className="rounded-lg border border-border bg-surface p-5">
-        <h2 className="text-sm font-semibold text-text">Altyapı</h2>
-        <ul className="mt-3 space-y-2">
+      <Panel as="section">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-text-dim">Altyapı</h2>
+        <ul className="mt-3 divide-y divide-border">
           {infraStatus.map((item) => (
-            <li key={item.name} className="flex items-center justify-between text-sm">
+            <li key={item.name} className="flex items-center justify-between py-2 text-sm first:pt-0 last:pb-0">
               <span className="text-text">{item.name}</span>
               <span className={item.ok ? "text-success" : "text-text-dim"}>{item.detail}</span>
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
     </div>
   );
 }

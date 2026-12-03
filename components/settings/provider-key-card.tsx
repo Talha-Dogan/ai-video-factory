@@ -1,10 +1,12 @@
 import { saveProviderKeyAction, testProviderConnectionAction } from "@/lib/settings/actions";
 import { maskSecret, decryptSecret } from "@/lib/crypto";
+import { Panel } from "@/components/dashboard/panel";
+import { Badge } from "@/components/dashboard/badge";
 
-const STATUS_STYLE: Record<string, string> = {
-  SUCCESS: "text-success",
-  FAILED: "text-danger",
-  UNTESTED: "text-text-dim",
+const STATUS_TONE: Record<string, "success" | "danger" | "neutral"> = {
+  SUCCESS: "success",
+  FAILED: "danger",
+  UNTESTED: "neutral",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -36,13 +38,13 @@ export function ProviderKeyCard({
     : "API anahtarını girin";
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <Panel>
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-semibold text-text">{title}</h3>
           <p className="mt-1 text-xs text-text-dim">{description}</p>
         </div>
-        <span className={`text-xs font-medium ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>
+        <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
       </div>
 
       <form action={saveProviderKeyAction} className="mt-4 flex gap-2">
@@ -55,7 +57,7 @@ export function ProviderKeyCard({
         />
         <button
           type="submit"
-          className="rounded-md border border-border px-3 py-2 text-sm text-text hover:bg-surface-2"
+          className="rounded-md border border-border px-3 py-2 text-sm text-text transition-colors hover:border-border-strong hover:bg-surface-2"
         >
           Kaydet
         </button>
@@ -66,11 +68,11 @@ export function ProviderKeyCard({
         <p className="text-xs text-text-dim">{record?.lastTestMessage ?? "Henüz test edilmedi."}</p>
         <button
           type="submit"
-          className="shrink-0 rounded-md border border-border px-3 py-1.5 text-xs text-text-dim hover:bg-surface-2 hover:text-text"
+          className="shrink-0 rounded-md border border-border px-3 py-1.5 text-xs text-text-dim transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
         >
           Bağlantıyı test et
         </button>
       </form>
-    </div>
+    </Panel>
   );
 }

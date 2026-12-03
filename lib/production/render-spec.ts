@@ -21,7 +21,7 @@ export const renderSnapshot=z.object({
   frames:z.number().int().positive(),
   fps:z.literal(30),
   captions:z.array(z.object({...range,text:z.string().trim().min(1)})).min(1),
-  scenes:z.array(sceneSpec.extend({...range,title:z.string().trim().min(1)})).min(1),
+  scenes:z.array(z.object({...range,title:z.string().trim().min(1),spec:sceneSpec})).min(1),
 }).superRefine((s,ctx)=>{
   let end=0;
   for(const shot of s.scenes){

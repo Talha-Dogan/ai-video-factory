@@ -1,12 +1,13 @@
 import { ScrollText } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { Badge } from "@/components/dashboard/badge";
 import { db } from "@/lib/db";
 
-const LEVEL_COLOR: Record<string, string> = {
-  INFO: "text-text-dim",
-  WARN: "text-warning",
-  ERROR: "text-danger",
+const LEVEL_TONE: Record<string, "neutral" | "warning" | "danger"> = {
+  INFO: "neutral",
+  WARN: "warning",
+  ERROR: "danger",
 };
 
 export default async function LogsPage() {
@@ -25,11 +26,11 @@ export default async function LogsPage() {
           description="Her agent çalıştırması, hata ve iş durumu değişikliği burada zaman damgasıyla kaydedilecek."
         />
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-surface font-mono text-xs">
+        <ul className="divide-y divide-border rounded-xl border border-border bg-surface font-mono text-xs">
           {logs.map((log) => (
-            <li key={log.id} className="flex gap-3 px-4 py-2">
+            <li key={log.id} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2">
               <span className="text-text-dim">{log.createdAt.toISOString()}</span>
-              <span className={LEVEL_COLOR[log.level]}>{log.level}</span>
+              <Badge tone={LEVEL_TONE[log.level]}>{log.level}</Badge>
               <span className="text-text">{log.message}</span>
             </li>
           ))}
