@@ -11,10 +11,18 @@ async function main(){
   });
 
   console.log(`[github-renderer] ${jobs.length} queued render job(s)`);
+  let failures=0;
   for(const job of jobs){
     console.log(`[github-renderer] rendering ${job.id}`);
-    await runRenderJob(job.id,job.projectId);
+    try{
+      await runRenderJob(job.id,job.projectId);
+    }catch(error){
+      // One permanently-broken job must not block every other queued job behind it.
+      failures++;
+      console.error(`[github-renderer] job ${job.id} failed:`,error);
+    }
   }
+  if(failures>0)process.exitCode=1;
 }
 
 main()
