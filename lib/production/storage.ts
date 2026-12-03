@@ -9,11 +9,14 @@ export function mediaPath(file:string){
   return path.join(mediaRoot,file);
 }
 
-const r2AccountId=process.env.R2_ACCOUNT_ID;
-const r2Endpoint=process.env.R2_ENDPOINT ?? (r2AccountId?`https://${r2AccountId}.r2.cloudflarestorage.com`:undefined);
-const r2Bucket=process.env.R2_BUCKET;
-const r2AccessKeyId=process.env.R2_ACCESS_KEY_ID;
-const r2SecretAccessKey=process.env.R2_SECRET_ACCESS_KEY;
+// .trim(): a GitHub Actions secret saved with a trailing newline (common when set from a file or
+// pasted in) otherwise lands in the endpoint hostname and makes `new URL()` throw ERR_INVALID_URL.
+const trimmedEnv=(name:string)=>process.env[name]?.trim()||undefined;
+const r2AccountId=trimmedEnv("R2_ACCOUNT_ID");
+const r2Endpoint=trimmedEnv("R2_ENDPOINT") ?? (r2AccountId?`https://${r2AccountId}.r2.cloudflarestorage.com`:undefined);
+const r2Bucket=trimmedEnv("R2_BUCKET");
+const r2AccessKeyId=trimmedEnv("R2_ACCESS_KEY_ID");
+const r2SecretAccessKey=trimmedEnv("R2_SECRET_ACCESS_KEY");
 
 export const usesObjectStorage=Boolean(r2Endpoint&&r2Bucket&&r2AccessKeyId&&r2SecretAccessKey);
 const objectPrefix=(process.env.R2_PREFIX ?? "production-media").replace(/^\/+|\/+$/g,"");
