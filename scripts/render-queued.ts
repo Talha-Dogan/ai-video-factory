@@ -1,6 +1,6 @@
 import "dotenv/config";
 import {db} from "@/lib/db";
-import {exportJob} from "@/lib/production/render";
+import {runRenderJob} from "@/lib/production/render-dispatch-engine";
 
 async function main(){
   const jobs=await db.renderJob.findMany({
@@ -13,7 +13,7 @@ async function main(){
   console.log(`[github-renderer] ${jobs.length} queued render job(s)`);
   for(const job of jobs){
     console.log(`[github-renderer] rendering ${job.id}`);
-    await exportJob(job.id,job.projectId);
+    await runRenderJob(job.id,job.projectId);
   }
 }
 

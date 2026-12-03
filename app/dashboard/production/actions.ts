@@ -8,19 +8,28 @@ import {produceContent} from "@/lib/production/content";
 import {produceVoice} from "@/lib/production/voice";
 import {sceneSpec} from "@/lib/production/scene-spec";
 import {timeline} from "@/lib/production/timeline";
+import {buildAnimateSnapshot,animateEngineOptions} from "@/lib/production/animate-snapshot";
 import {agent,budgetCheck} from "@/lib/production/agent";
+import {ANIMATE_ENGINE_ENABLED} from "@/lib/feature-flags";
 import {z} from "zod";
-import type {ProjectStatus} from "@/generated/prisma/client";
+import type {ProjectStatus,VideoEngine} from "@/generated/prisma/client";
 
 export async function createProjectAction(_previous:string,form:FormData){
   const user=await requireUser();
   const parsed=z.string().trim().min(3).max(200).safeParse(form.get("topic"));
   if(!parsed.success)return "Konuyu en az 3 karakterle yazın.";
   const topic=parsed.data;
+  const engine:VideoEngine=ANIMATE_ENGINE_ENABLED && form.get("engine")==="ANIMATE" ? "ANIMATE" : "NATIVE";
+  const engineOptions=engine==="ANIMATE"?animateEngineOptions.parse({
+    style:form.get("style")||undefined,
+    automaticStyle:form.get("automaticStyle")==="true",
+    music:form.get("music")==="true",
+    captions:form.get("captions")==="true",
+  }):undefined;
   let projectId:string|undefined;
   try{
     await budgetCheck();
-    const project=await db.project.create({data:{userId:user.id,title:topic,topic,status:"RESEARCHING"}});
+    const project=await db.project.create({data:{userId:user.id,title:topic,topic,status:"RESEARCHING",engine,engineOptions}});
     projectId=project.id;
     await db.activityLog.create({data:{userId:user.id,projectId,message:"Konu elle girildi: "+topic}});
     await produceContent(projectId,30);
@@ -55,7 +64,7 @@ export async function productionAction(id:string,_previous:string,form:FormData)
       const narration=z.string().trim().min(10).max(4000).parse(form.get("narration"));
       if(project.status!=="SCRIPT_REVIEW")throw new Error("Senaryo inceleme aşamasında değil.");
       const baseline=await db.script.findFirstOrThrow({where:{projectId:id},orderBy:{createdAt:"desc"},include:{videoConcept:true,versions:{orderBy:{versionNumber:"desc"},take:1}}});
-      const updatedBoard=baseline.versions[0].narrationText===narration?null:await planStoryboard(id,narration,baseline.videoConcept);
+      const updatedBoard=baseline.versions[0].narrationText===narration?null:await planStoryboard(id,narration,baseline.videoConcept,project.engine);
       await db.$transaction(async tx=>{
         const row=await tx.project.updateMany({where:{id,userId:user.id,status:"SCRIPT_REVIEW"},data:{status:"VOICE_GENERATING"}});
         if(!row.count)throw new Error("Senaryo zaten işlendi.");
@@ -70,14 +79,15 @@ export async function productionAction(id:string,_previous:string,form:FormData)
       if(project.status==="AUDIO_ANALYZING" && Date.now()-project.updatedAt.getTime()>5*60000)allowed.push("AUDIO_ANALYZING");
       await claim(allowed,"AUDIO_ANALYZING");await produceVoice(id,intent==="recording");
     }else if(intent==="render"){
-      const input=await timeline(id);
+      const input=project.engine==="ANIMATE"?await buildAnimateSnapshot(id):await timeline(id);
       await db.$transaction(async tx=>{
         const changed=await tx.project.updateMany({where:{id,userId:user.id,updatedAt:project.updatedAt,status:{in:["REVIEW_REQUIRED","COMPLETED"]}},data:{status:"RENDERING"}});
         if(!changed.count)throw new Error("Proje değişti. Sayfayı yenileyin.");
-        await tx.renderJob.create({data:{projectId:id,outputFormat:input}});
+        await tx.renderJob.create({data:{projectId:id,engine:project.engine,outputFormat:input}});
         await tx.activityLog.create({data:{projectId:id,message:"MP4 işi render kuyruğuna eklendi."}});
       });
     }else if(intent==="edit" || intent==="regenerate"){
+      if(project.engine!=="NATIVE")throw new Error("Sahne düzenleme yalnızca Native Engine projelerinde kullanılabilir.");
       await claim(["REVIEW_REQUIRED","COMPLETED"],"TIMELINE_BUILDING");
       const t=await timeline(id),index=t.scenes.findIndex(s=>s.id===form.get("scene"));
       if(index<0)throw new Error("Sahne bulunamadı.");

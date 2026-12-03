@@ -8,6 +8,7 @@ import {sceneSpec,defaultDirection,primitives} from "./scene-spec";
 import {budgetCheck} from "./agent";
 import {mediaPath,removeMedia,storeAudio} from "./storage";
 export async function produceVoice(projectId:string,recording=false){
+  const project=await db.project.findUniqueOrThrow({where:{id:projectId},select:{engine:true}});
   const script=await db.script.findFirstOrThrow({where:{projectId,status:"APPROVED"},orderBy:{createdAt:"desc"},include:{versions:{orderBy:{versionNumber:"desc"},take:1},storyboards:{orderBy:{createdAt:"desc"},take:1,include:{scenePlans:{orderBy:{orderIndex:"asc"}}}}}});
   const version=script.versions[0], plans=script.storyboards[0]?.scenePlans;
   if(!version || !plans?.length)throw new Error("Onaylı metin ve kurgu planı gerekli.");
@@ -33,6 +34,8 @@ export async function produceVoice(projectId:string,recording=false){
         const {startFrame,endFrame}=bounds[i];
         await tx.captionSegment.create({data:{projectId,audioAssetId:audio.id,startFrame,endFrame,text:p.purpose,words:[],style:{type:"scene-heading"},groupIndex:i}});
       }
+      // Animate engine reads ScenePlan+bounds directly at render time; it has no native Scene-row representation (objects/camera/template are native-only).
+      if(project.engine!=="NATIVE")continue;
       const visual = Array.isArray(p.mainObjects) ? {...defaultDirection,objects:primitives.parse(p.mainObjects)} : sceneSpec.parse(p.mainObjects);
       const spec={scenePlanId:p.id,sceneIndex:i,...bounds[i],template:visual.layout,environment:p.environment,objects:visual.objects,camera:visual,actions:p.animationActions ?? []};
       await tx.scene.upsert({where:{projectId_sceneIndex:{projectId,sceneIndex:i}},create:{projectId,...spec},update:spec});

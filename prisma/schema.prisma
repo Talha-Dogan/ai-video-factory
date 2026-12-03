@@ -96,6 +96,11 @@ model TrendSnapshot {
 // Project / orchestrator
 // ---------------------------------------------------------------------------
 
+enum VideoEngine {
+  NATIVE
+  ANIMATE
+}
+
 enum ProjectStatus {
   QUEUED
   TREND_SCANNING
@@ -127,6 +132,8 @@ model Project {
   title            String
   topic            String
   status           ProjectStatus  @default(QUEUED)
+  engine           VideoEngine    @default(NATIVE)
+  engineOptions    Json?
   estimatedCost    Decimal        @default(0) @db.Decimal(10, 2)
   actualCost       Decimal        @default(0) @db.Decimal(10, 2)
   createdAt        DateTime       @default(now())
@@ -403,6 +410,8 @@ model RenderJob {
   status       RenderJobStatus @default(QUEUED)
   progress     Float           @default(0)
   outputFormat Json
+  engine       VideoEngine     @default(NATIVE)
+  engineVersion String?
   errorMessage String?
   cost         Decimal         @default(0) @db.Decimal(10, 2)
   queuedAt     DateTime        @default(now())

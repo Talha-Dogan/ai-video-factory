@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { Worker } from "bullmq";
-import { exportJob } from "@/lib/production/render";
+import { runRenderJob } from "@/lib/production/render-dispatch-engine";
 import {dispatchQueuedRenders} from "./render-dispatch";
 import { redis } from "@/lib/redis";
 import { PIPELINE_QUEUE_NAME, type PipelineJobData } from "@/lib/queue/pipeline";
@@ -9,7 +9,7 @@ const worker = new Worker<PipelineJobData>(
   PIPELINE_QUEUE_NAME,
   async (job) => {
     if (job.data.stage === "rendering" && job.data.renderJobId) {
-      await exportJob(job.data.renderJobId, job.data.projectId);
+      await runRenderJob(job.data.renderJobId, job.data.projectId);
       return;
     }
     throw new Error(

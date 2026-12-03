@@ -7,6 +7,8 @@ import {sceneSpec, readDirection, defaultDirection} from "../lib/production/scen
 import {parseCompletion,parseAgentJson} from "../lib/production/router-response";
 import {z} from "zod";
 import {assertRenderOutput,renderSnapshot} from "../lib/production/render-spec";
+import {animateEngineOptions,animateSnapshot} from "../lib/production/animate-snapshot";
+import {pickAutomaticStyle,AVAILABLE_ANIMATE_STYLES} from "../lib/production/animate-styles";
 
 test("render jobs reject gaps, unsafe media paths and out-of-range captions",()=>{
   const job={fps:30,frames:30,audioFile:"voice.mp3",
@@ -52,6 +54,23 @@ test("MP3 duration includes complete frames and rejects truncated speech",()=>{
 test("character alignment uses actual start and end times",()=>{
   assert.deepEqual(wordsFromAlignment({characters:["a"," ","b"],character_start_times_seconds:[0,.2,.4],character_end_times_seconds:[.1,.3,.8]}),[{word:"a",startTimeSec:0,endTimeSec:.1},{word:"b",startTimeSec:.4,endTimeSec:.8}]);
   assert.throws(()=>wordsFromAlignment({characters:["a"],character_start_times_seconds:[],character_end_times_seconds:[]}));
+});
+test("animate engine options default to cut-paper, automatic style, captions on, music off",()=>{
+  assert.deepEqual(animateEngineOptions.parse({}),{style:"cut-paper",automaticStyle:true,music:false,captions:true});
+  assert.equal(animateEngineOptions.parse({style:"math"}).style,"math");
+  assert.equal(animateEngineOptions.safeParse({style:"isometric"}).success,false);
+});
+test("automatic style picks math for math-flavoured topics and cut-paper otherwise",()=>{
+  assert.equal(pickAutomaticStyle("The Pythagorean theorem explained"),"math");
+  assert.equal(pickAutomaticStyle("How spiders weave their webs"),"cut-paper");
+  for(const style of AVAILABLE_ANIMATE_STYLES)assert.ok(["cut-paper","math"].includes(style));
+});
+test("animate snapshot rejects out-of-order or overlapping shots",()=>{
+  const base={engine:"ANIMATE" as const,style:"cut-paper" as const,music:false,captions:true,audioFile:"voice.mp3",durationSec:10,topic:"t",narration:[]};
+  const ok={...base,shots:[{key:"shot1",title:"a",narrationPassage:"x",visualDescription:"x",environment:"x",cameraAngle:"x",cameraMovement:"x",lighting:"x",t0:0,t1:5},{key:"shot2",title:"b",narrationPassage:"x",visualDescription:"x",environment:"x",cameraAngle:"x",cameraMovement:"x",lighting:"x",t0:5,t1:10}]};
+  assert.ok(animateSnapshot.safeParse(ok).success);
+  const bad={...ok,shots:[ok.shots[0],{...ok.shots[1],t0:4}]};
+  assert.equal(animateSnapshot.safeParse(bad).success,false);
 });
 test("timeline covers all audio frames exactly, even for very short shots",()=>{
   const shots=sceneBounds([.001,5,1],181);assert.equal(shots[0].startFrame,0);assert.equal(shots[2].endFrame,181);
