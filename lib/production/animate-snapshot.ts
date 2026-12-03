@@ -4,7 +4,7 @@ import {alignedSceneBounds,FPS} from "./timing";
 import {pickAutomaticStyle} from "./animate-styles";
 
 export const animateEngineOptions=z.object({
-  style:z.enum(["cut-paper","math"]).default("cut-paper"),
+  style:z.enum(["cut-paper","math","three-d","isometric"]).default("cut-paper"),
   automaticStyle:z.boolean().default(true),
   music:z.boolean().default(false),
   captions:z.boolean().default(true),
@@ -14,7 +14,7 @@ export type AnimateEngineOptions=z.infer<typeof animateEngineOptions>;
 const shotOut=z.object({key:z.string(),title:z.string(),narrationPassage:z.string(),visualDescription:z.string(),environment:z.string(),cameraAngle:z.string(),cameraMovement:z.string(),lighting:z.string(),t0:z.number().nonnegative(),t1:z.number().positive()});
 export const animateSnapshot=z.object({
   engine:z.literal("ANIMATE"),
-  style:z.enum(["cut-paper","math"]),
+  style:z.enum(["cut-paper","math","three-d","isometric"]),
   music:z.boolean(),
   captions:z.boolean(),
   audioFile:z.string().regex(/^[a-zA-Z0-9_-]+\.mp3$/),

@@ -5,12 +5,13 @@ import {PageHeader} from "@/components/dashboard/page-header";
 import {Panel} from "@/components/dashboard/panel";
 import {Badge} from "@/components/dashboard/badge";
 import {ProductionForm} from "./form";
-import {timeline} from "@/lib/production/timeline";
 import {RenderRefresh} from "./refresh";
 import {DurationForm} from "./duration-form";
 import {NewProjectForm} from "./new-project-form";
-import {Tracks} from "./tracks";
-import {ANIMATE_ENGINE_ENABLED} from "@/lib/feature-flags";
+import {RestyleForm} from "./restyle-form";
+import {StoryboardPreview,RenderProgress} from "./storyboard-preview";
+import {ANIMATE_STYLES} from "@/lib/production/animate-styles";
+import {animateEngineOptions} from "@/lib/production/animate-snapshot";
 
 function projectStatusTone(status: string): "success" | "danger" | "warning" | "accent" {
   if (status === "COMPLETED") return "success";
@@ -34,8 +35,11 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
   const id=mode==="new"?undefined:project??projects[0]?.id;
   const p=id?await db.project.findFirst({where:{id,userId:user.id},include:{researchSources:true,factualClaims:true,videoConcepts:{orderBy:{createdAt:"desc"},take:1},scripts:{orderBy:{createdAt:"desc"},take:1,include:{versions:{orderBy:{versionNumber:"desc"},take:1},storyboards:{orderBy:{createdAt:"desc"},take:1,include:{scenePlans:{orderBy:{orderIndex:"asc"}}}}}},audioAssets:{orderBy:{createdAt:"desc"},take:1},renderJobs:{orderBy:{queuedAt:"desc"},take:5},generatedVideos:{orderBy:{createdAt:"desc"},take:5},activityLogs:{orderBy:{createdAt:"desc"},take:12},apiUsage:true}}):null;
   const idea=p?.videoConcepts[0],script=p?.scripts[0],audio=p?.audioAssets[0];
-  const t=p && audio && p.engine==="NATIVE"?await timeline(p.id):null;
-  const animateReady=!!(p && audio && p.engine==="ANIMATE");
+  const shots=script?.storyboards[0]?.scenePlans ?? [];
+  const readyForRender=!!(p && audio);
+  const currentOptions=p?animateEngineOptions.parse(p.engineOptions ?? {}):undefined;
+  const styleLabel=currentOptions && ANIMATE_STYLES.find(s=>s.id===currentOptions.style)?.label;
+  const activeJob=p?.status==="RENDERING"?p.renderJobs[0]:undefined;
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <PageHeader title="Proje üretimi"/>
@@ -48,7 +52,7 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
         </Link>)}</nav>
     </div>
     {!p?<Panel as="section" className="max-w-xl space-y-3">
-      <h2 className={sectionLabel}>Yeni video</h2><NewProjectForm animateEnabled={ANIMATE_ENGINE_ENABLED}/>
+      <h2 className={sectionLabel}>Yeni video</h2><NewProjectForm/>
       <p className="text-sm text-text-dim">veya <Link className="text-accent hover:underline" href="/dashboard/trends">Trend Keşfi’nde</Link> AI&apos;ın bulduğu bir konu seçin.</p></Panel>:<>
       <RenderRefresh active={p.status==="RENDERING"}/>
       <div className="grid gap-4 lg:grid-cols-[300px_1fr_320px]">
@@ -58,7 +62,7 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
             <h2 className="font-semibold text-text">{p.title}</h2>
             <div className="mt-1.5 flex items-center gap-1.5">
               <Badge tone={projectStatusTone(p.status)}>{p.status}</Badge>
-              <span className="text-xs text-text-dim">{p.engine==="ANIMATE"?"Animate Engine":"Native Engine"}</span>
+              {styleLabel && <Badge tone="neutral">{styleLabel}</Badge>}
             </div>
           </div>
           {((!idea && ["QUEUED","RESEARCHING"].includes(p.status)) || ["SCRIPT_REVIEW","VOICE_GENERATING"].includes(p.status)) &&
@@ -72,27 +76,26 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
             <ProductionForm id={p.id} intent="voice" title="ElevenLabs ile seslendir"/>
             <Link className="block text-sm text-accent hover:underline" href="/dashboard/settings">Ses ve Voice ID ayarları</Link>
           </div>}
-          {(t||animateReady) && ["COMPLETED","REVIEW_REQUIRED"].includes(p.status) &&
+          {readyForRender && ["COMPLETED","REVIEW_REQUIRED"].includes(p.status) &&
             <ProductionForm id={p.id} intent="render" title="1080 × 1920 MP4 üret"/>}
+          {readyForRender && ["COMPLETED","REVIEW_REQUIRED"].includes(p.status) &&
+            <RestyleForm id={p.id} initial={currentOptions?.style ?? "cut-paper"}/>}
         </Panel>
         {/* Orta: sahne */}
         <Panel as="section" className="flex flex-col items-center">
-          {t?<>
-            <div className="mx-auto aspect-[9/16] max-h-[70vh] w-full max-w-[320px] overflow-hidden rounded-xl border border-border bg-black">
-              <iframe key={p.updatedAt.toISOString()} title="Remotion önizleme" className="h-full w-full" src={"/api/production/preview/"+p.id}/>
-            </div>
-            <div className="mt-4 w-full"><Tracks timeline={t}/></div>
-          </>:<div className="w-full space-y-3 text-center">
+          {activeJob?<RenderProgress progress={activeJob.progress} status={activeJob.status}/>
+          :shots.length?<StoryboardPreview shots={shots}/>
+          :<div className="w-full space-y-3 text-center">
             {idea?<><h3 className="font-semibold text-text">{idea.englishTitle}</h3><p className="text-sm text-text-dim">{idea.openingHook}</p><p className="text-sm text-text-dim">{idea.mainAngle}</p><p className="text-sm text-text-dim">{idea.visualApproach}</p><p className="text-sm text-text-dim">{idea.finalReveal}</p></>
               :<p className="text-text-dim">Konsept hazırlanıyor…</p>}
             {script && <p className="mt-3 text-sm text-text">{script.versions[0]?.narrationText}</p>}
           </div>}
-          {(t||animateReady) && audio && <div className="mt-3 flex flex-col items-center gap-1">
+          {readyForRender && audio && <div className="mt-3 flex flex-col items-center gap-1">
             <audio aria-label="Proje seslendirmesi" controls preload="metadata" src={"/api/production/media/"+audio.id+"?type=audio"}/>
             <a className="text-sm text-accent hover:underline" href={"/api/production/media/"+audio.id+"?type=audio&download"}>Sesi indir (MP3)</a>
           </div>}
         </Panel>
-        {/* Sağ: kaynaklar, kurgu planı, sahneler/altyazılar, geçmiş */}
+        {/* Sağ: kaynaklar, kurgu planı, geçmiş */}
         <aside className="space-y-4 lg:max-h-[75vh] lg:overflow-y-auto">
           {(p.researchSources.length>0 || p.factualClaims.length>0) && <Panel as="section" className="space-y-2">
             <h2 className={sectionLabel}>Kaynaklar</h2>
@@ -103,19 +106,6 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
             <h2 className={sectionLabel}>Kurgu planı</h2>
             <ol className="space-y-1 text-sm text-text-dim">{script.storyboards.flatMap(b=>b.scenePlans).map(s=>
               <li key={s.id}>{s.orderIndex+1}. {s.purpose} · {s.approxDurationSec} sn · {s.visualDescription}</li>)}</ol>
-          </Panel>}
-          {t && <Panel as="section" className="space-y-2">
-            <h2 className={sectionLabel}>Sahneler ve altyazılar</h2>
-            {t.scenes.map((s,i)=><details key={s.id} className="rounded-md border border-border bg-surface-2 p-2">
-              <summary className="cursor-pointer text-sm text-text">{i+1}. {s.title} · {s.start}–{s.end} kare</summary>
-              <p className="mt-2 text-sm text-text-dim">{s.description}</p>
-              <ProductionForm id={p.id} intent="edit" title="Düzenlemeyi kaydet">
-                <input type="hidden" name="scene" value={s.id}/>
-                {i<t.scenes.length-1 && <label className="block text-xs text-text-dim">Bitiş karesi <input className="mt-1 w-full rounded-md border border-border bg-surface px-2 py-1 text-sm text-text" name="end" type="number" min={s.start+1} max={t.scenes[i+1].end-1} defaultValue={s.end}/></label>}
-                {t.captions.filter(c=>c.start>=s.start&&c.start<s.end).map(c=><label key={c.id} className="block text-xs text-text-dim">{c.start}–{c.end} <input className="mt-1 w-full rounded-md border border-border bg-surface px-2 py-1 text-sm text-text" name={"caption-"+c.id} defaultValue={c.text}/></label>)}
-              </ProductionForm>
-              <ProductionForm id={p.id} intent="regenerate" title="Sahneyi yeniden üret"><input type="hidden" name="scene" value={s.id}/></ProductionForm>
-            </details>)}
           </Panel>}
           <Panel as="section" className="space-y-2">
             <h2 className={sectionLabel}>Üretim geçmişi</h2>

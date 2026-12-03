@@ -67,7 +67,10 @@ export default async function LoginPage({
             />
           </div>
 
-          {error && (
+          {error === "rate_limited" && (
+            <p className="text-sm text-danger">Çok fazla başarısız deneme. 15 dakika sonra tekrar deneyin.</p>
+          )}
+          {error && error !== "rate_limited" && (
             <p className="text-sm text-danger">E-posta veya şifre yanlış.</p>
           )}
 

@@ -54,3 +54,14 @@ export async function testWebSearch(apiKey: string): Promise<ConnectionTestResul
     return { success: false, message: err instanceof Error ? err.message : "Bilinmeyen hata" };
   }
 }
+
+export async function testGoogleAiStudio(apiKey: string): Promise<ConnectionTestResult> {
+  try {
+    // ListModels is a cheap, no-generation call that still authenticates the key.
+    const res = await tryFetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {});
+    if (!res.ok) return { success: false, message: `Google AI Studio ${res.status}: ${await res.text()}` };
+    return { success: true, message: "Bağlantı başarılı, anahtar doğrulandı." };
+  } catch (err) {
+    return { success: false, message: err instanceof Error ? err.message : "Bilinmeyen hata" };
+  }
+}

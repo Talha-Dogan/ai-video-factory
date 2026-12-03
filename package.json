@@ -7,8 +7,7 @@
 		"build": "prisma generate && next build --webpack",
 		"start": "next start",
 		"lint": "eslint",
-		"test": "node --import tsx --test tests/production.test.ts tests/motion.test.mjs",
-		"test:render": "node --import tsx scripts/check-render.mjs",
+		"test": "node --import tsx --test tests/production.test.ts",
 		"test:animate": "node --import tsx --test tests/animate-render.test.ts",
 		"worker": "tsx watch workers/pipeline-worker.ts",
 		"worker:prod": "tsx workers/pipeline-worker.ts",
@@ -26,12 +25,8 @@
 		"@neon/env": "^2.1.17",
 		"@prisma/adapter-pg": "^7.10.1",
 		"@prisma/client": "^7.10.1",
-		"@remotion/bundler": "4.0.547",
-		"@remotion/player": "4.0.547",
-		"@remotion/renderer": "4.0.547",
 		"bcryptjs": "^3.0.3",
 		"bullmq": "^6.7.10",
-		"esbuild": "0.28.2",
 		"ioredis": "^6.1.0",
 		"lucide-react": "^1.82.0",
 		"motion": "^12.43.0",
@@ -40,12 +35,9 @@
 		"prisma": "^7.10.1",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
-		"remotion": "4.0.547",
-		"three": "0.187.0",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@remotion/cli": "^4.0.547",
 		"@tailwindcss/postcss": "^4.3.5",
 		"@tailwindcss/turbopack": "4.3.3",
 		"@types/bcryptjs": "^2.4.6",
@@ -57,6 +49,7 @@
 		"eslint-config-next": "16.4.6",
 		"jsrepo": "^3.8.5",
 		"tailwindcss": "4.3.3",
+		"three": "0.187.0",
 		"tsx": "^4.23.15",
 		"typescript": "^5"
 	}

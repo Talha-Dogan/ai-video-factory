@@ -1,6 +1,5 @@
 import { db } from "@/lib/db";
 import {usesObjectStorage} from "@/lib/production/storage";
-import {ANIMATE_ENGINE_ENABLED} from "@/lib/feature-flags";
 import {ANIMATE_SANDBOX_IMAGE} from "@/lib/production/animate-sandbox";
 
 export interface InfraStatus {
@@ -10,7 +9,6 @@ export interface InfraStatus {
 }
 
 async function animateStatus(): Promise<InfraStatus> {
-  if (!ANIMATE_ENGINE_ENABLED) return {name:"Animate render sandbox",ok:true,detail:"Devre dışı (ANIMATE_ENGINE_ENABLED=false)"};
   const {execFile}=await import("node:child_process");
   const found=await new Promise<boolean>(resolve=>{
     execFile("docker",["image","inspect",ANIMATE_SANDBOX_IMAGE],err=>resolve(!err));

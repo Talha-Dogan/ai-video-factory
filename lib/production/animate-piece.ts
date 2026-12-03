@@ -63,11 +63,15 @@ const BRIDGES = [];
 export async function writePiece(dir:string,snapshot:AnimateSnapshot,scenesJs:string,scoreJs:string){
   await mkdir(path.join(dir,"src"),{recursive:true});
   await mkdir(path.join(dir,"voice"),{recursive:true});
+  // the kinetic narration caption (kit/core.js drawCaptions, called every frame) is drawn on top of
+  // whatever the scene puts near the bottom of the safe area — textcheck.mjs would otherwise FAIL that
+  // as "overlaps other text"; its own textIgnore escape hatch marks each caption's window as deliberate.
+  const textIgnore=snapshot.captions?snapshot.narration.map(n=>[n.t0,n.t1,"kinetic narration caption drawn over scene text"]):[];
   await writeFile(path.join(dir,"piece.json"),JSON.stringify({
     name:"project",title:snapshot.topic,
     format:{width:W,height:H,fps:FPS,bpm:120,duration:snapshot.durationSec,frames:Math.round(snapshot.durationSec*FPS)},
     storyFormat:"beat-cut",style:snapshot.style,
-    review:{safe:SAFE,refs:{}},
+    review:{safe:SAFE,refs:{},textIgnore},
     voice:{file:"voice/voice.wav",music:-14,gain:0},
   },null,2));
   await writeFile(path.join(dir,"src","head.html"),headHtml(snapshot));

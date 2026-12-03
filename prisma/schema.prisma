@@ -443,6 +443,7 @@ enum ProviderName {
   ELEVENLABS
   YOUTUBE
   WEB_SEARCH
+  GOOGLE_AI_STUDIO
 }
 
 enum ConnectionTestStatus {

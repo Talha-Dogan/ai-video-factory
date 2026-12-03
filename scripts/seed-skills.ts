@@ -1,13 +1,19 @@
 // Idempotent upsert of the production Skill Registry (see prisma/schema.prisma "Skill" model
 // and lib/production/skills.ts). Run with: npm run db:seed-skills
 // The animate-kit-* rows read vendor/animate at seed time, so re-run this after re-vendoring.
-import {readFileSync} from "node:fs";
+import {existsSync,readFileSync} from "node:fs";
 import path from "node:path";
 import {db} from "../lib/db";
 import {AVAILABLE_ANIMATE_STYLES} from "../lib/production/animate-styles";
 
 const VENDOR=path.join(process.cwd(),"vendor","animate");
 const read=(...p:string[])=>readFileSync(path.join(VENDOR,...p),"utf8");
+// kit.src.js is the hand-written source behind a generated kit.js (e.g. three-d's kit.js is a bundled
+// Three.js build + this wrapper) — feed the LLM the wrapper, not the whole bundled library source.
+const readKit=(style:string)=>{
+  const src=path.join(VENDOR,"styles",style,"kit.src.js");
+  return existsSync(src)?readFileSync(src,"utf8"):read("styles",style,"kit.js");
+};
 
 const SHOT_DIRECTOR_FRAGMENT=`## Shot grammar (camera and editing rules)
 Distilled for a fixed-camera-path, code-rendered 9:16 video — not a generative-video prompt.
@@ -51,7 +57,7 @@ async function main(){
   for (const style of AVAILABLE_ANIMATE_STYLES) {
     const fragments=[
       "## kit/core.js (shared helpers, read the real signatures)\n```js\n"+read("kit","core.js")+"\n```",
-      "## styles/"+style+"/kit.js\n```js\n"+read("styles",style,"kit.js")+"\n```",
+      "## styles/"+style+"/kit.js\n```js\n"+readKit(style)+"\n```",
       "## styles/"+style+"/STYLE.md (how to use this style well)\n"+read("styles",style,"STYLE.md"),
     ];
     await db.skill.upsert({

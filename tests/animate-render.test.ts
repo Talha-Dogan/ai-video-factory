@@ -43,10 +43,10 @@ function shot2() {
 }
 `;
 
-function fixtureSnapshot(seconds:number,captions:boolean):AnimateSnapshot{
+function fixtureSnapshot(seconds:number,captions:boolean,style:AnimateSnapshot["style"]="cut-paper"):AnimateSnapshot{
   const half=seconds/2;
   return {
-    engine:"ANIMATE",style:"cut-paper",music:false,captions,
+    engine:"ANIMATE",style,music:false,captions,
     audioFile:"fixture.mp3",durationSec:seconds,topic:"Fixture render test (Türkçe karakter: ışık, çağ)",
     shots:[
       {key:"shot1",title:"Night",narrationPassage:"test",visualDescription:"a navy night wall with a moon",environment:"night",cameraAngle:"wide",cameraMovement:"none",lighting:"cool",t0:0,t1:half},
@@ -55,6 +55,83 @@ function fixtureSnapshot(seconds:number,captions:boolean):AnimateSnapshot{
     narration:captions?[{t0:0,t1:half,text:"Işık çağı başlıyor"},{t0:half,t1:seconds,text:"and the morning grows"}]:[],
   };
 }
+
+// math scenes adapted from the real vendored styles/math/kit.js API (axes, a drawn-on graph, TeX typesetting,
+// a tracking dot with a live readout, the pi-shaped hero) — proves a second, very different style's kit still
+// builds and renders through the real sandbox pipeline, not just cut-paper's.
+const mathScenesJs=`
+function shot1() {
+  fillAll(MC.bg);
+  mathTag('parabola');
+  const A = axes2({ at: [540, 1400], x: [-3, 3], y: [-1, 5], u: 110, p: 1, step: 1, labels: 30 });
+  graphM(A, (x) => x * x, -2.2, 2.2, 1, { c: MC.blue, w: 5, area: 0.18 });
+  writeTex([mv('y', MC.white), '=', mv('x', MC.yellow, { sup: '2' })], 540, 260, 70, 1, { align: 'center' });
+  piHero(860, 1700, 1, { mood: 'happy' });
+}
+function shot2() {
+  fillAll(MC.bg);
+  mathTag('tracking the curve');
+  const A = axes2({ at: [540, 1400], x: [-3, 3], y: [-1, 5], u: 110, p: 1, step: 1, labels: 30 });
+  graphM(A, (x) => x * x, -2.2, 2.2, 1, { c: MC.blue, w: 5 });
+  const x = lerp(-2, 2, clamp((F % 60) / 60));
+  const y = x * x, [px, py] = A.to(x, y);
+  dropLines(A, x, y, { al: 0.6 });
+  trackDot(px, py, MC.yellow);
+  readout('y', y, 2, 120, 1650, 54, { align: 'left' });
+  piHero(860, 1700, 1, { mood: 'wow', look: [x, y] });
+}
+`;
+
+// three-d scenes using the real vendored styles/three-d kit.src.js wrapper (scene3D/light3D/add3D/
+// camera3D/draw3D over this project's own bundled Three.js) — proves real WebGL renders inside the
+// sandbox's headless Chromium (no GPU on the host/CI) and that two primitives compose into one object.
+const threeDScenesJs=`
+function shot1() {
+  fillAll('#0b1420');
+  monoText('ORBITING CUBE', 90, 170, 56, '#fff');
+  scene3D();
+  light3D('cool');
+  add3D('cube', { position: [0, 0, 0], rotation: [TT * 0.4, TT * 0.6, 0], color: 0x68daf0, material: 'metal' });
+  camera3D([Math.sin(TT * 0.4) * 5.4, 1.2, Math.cos(TT * 0.4) * 5.4]);
+  draw3D();
+}
+function shot2() {
+  fillAll('#0b1420');
+  monoText('ROCKET (CONE + CYLINDER)', 90, 170, 44, '#fff');
+  scene3D();
+  light3D('warm');
+  add3D('cylinder', { size: 1, position: [0, -0.4, 0], color: 0xf2bb73 });
+  add3D('cone', { size: 0.9, position: [0, 1.0, 0], color: 0xf2673d });
+  camera3D([Math.sin(TT * 0.5) * 4.5, 0.6, Math.cos(TT * 0.5) * 4.5]);
+  draw3D();
+}
+`;
+
+// isometric scenes using the real vendored styles/isometric/kit.js (isoBox/isoPlates/isoMug/cubeBot) —
+// hand-written against its real function signatures, not the upstream demo (which relies on
+// TIMELINE.cues entries this project's integration never populates; cu.* would be undefined there).
+const isometricScenesJs=`
+function shot1() {
+  setIso({ ox: 540, oy: 1100, u: 1.05 });
+  isoPlates(-210, -180, 0, 420, 360, [{ h: 16, r: 44 }, { h: 14, gap: 6, inset: 10, r: 38 }]);
+  isoBox(-175, -150, 30, 320, 215, 60, { r: 20 });
+  isoMug(170, -128, 30, 30, 52);
+  cubeBot(60, 60, 90, 74, { key: 'hero', hop: [0.6], look: 0.3 });
+  isoTag('01', 'desk');
+  isoCaption('a simple isometric desk');
+}
+function shot2() {
+  setIso({ ox: 540, oy: 1020, u: 1.0 });
+  isoPlates(-200, -170, 0, 400, 340, [{ h: 18, r: 46 }]);
+  isoGrid(3, 3, (i, j) => {
+    const h = 40 + spring(TT, 0.1 + (i + j) * 0.08, { k: 200, damp: 0.6 }) * 40;
+    isoBox(-160 + i * 110, -130 + j * 110, 18, 90, 90, h, { r: 14 });
+  });
+  cubeBot(180, 180, 150, 70, { key: 'hero2', look: -0.4 });
+  isoTag('02', 'grid');
+  isoCaption('a grid of blocks rising');
+}
+`;
 
 test("cut-paper fixture: 10s vertical render produces a valid, correctly-sized MP4",{skip:SKIP},async()=>{
   const dir=await mkdtemp(path.join(os.tmpdir(),"animate-test-"));
@@ -83,5 +160,56 @@ test("cut-paper fixture: 8s render without captions still produces a valid MP4 (
     const result=await runAnimateSandbox(dir);
     assert.ok(result.ok,"sandbox run should succeed: "+result.log.slice(-2000));
     assert.equal(result.video,"renders/final.mp4","without captions, export should not produce final-captions.mp4");
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test("math fixture: 9s vertical render produces a valid MP4 using the math kit (axes, TeX, tracking dot)",{skip:SKIP},async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),"animate-test-"));
+  try{
+    const snapshot=fixtureSnapshot(9,true,"math");
+    await writePiece(dir,snapshot,mathScenesJs,"");
+    await fixtureTone(dir,9);
+    const result=await runAnimateSandbox(dir);
+    assert.ok(result.ok,"sandbox run should succeed: "+result.log.slice(-2000));
+    assert.ok(result.video);
+    const probe=result.ffprobe as {streams:{codec_type:string;width?:number;height?:number}[];format:{duration:string}};
+    const video=probe.streams.find(s=>s.codec_type==="video")!;
+    assert.equal(video.width,1080); assert.equal(video.height,1920);
+    assert.ok(Math.abs(Number(probe.format.duration)-9)<1,"duration should be close to the requested 9s");
+    assert.equal(result.textCheck,"PASS");
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test("three-d fixture: 8s vertical render produces a valid MP4 using real WebGL (scene3D/add3D/draw3D)",{skip:SKIP},async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),"animate-test-"));
+  try{
+    const snapshot=fixtureSnapshot(8,true,"three-d");
+    await writePiece(dir,snapshot,threeDScenesJs,"");
+    await fixtureTone(dir,8);
+    const result=await runAnimateSandbox(dir);
+    assert.ok(result.ok,"sandbox run should succeed: "+result.log.slice(-2000));
+    assert.ok(result.video);
+    const probe=result.ffprobe as {streams:{codec_type:string;width?:number;height?:number}[];format:{duration:string}};
+    const video=probe.streams.find(s=>s.codec_type==="video")!;
+    assert.equal(video.width,1080); assert.equal(video.height,1920);
+    assert.ok(Math.abs(Number(probe.format.duration)-8)<1,"duration should be close to the requested 8s");
+    assert.equal(result.textCheck,"PASS");
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test("isometric fixture: 9s vertical render produces a valid MP4 using the isometric kit (isoBox/isoPlates/cubeBot)",{skip:SKIP},async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),"animate-test-"));
+  try{
+    const snapshot=fixtureSnapshot(9,true,"isometric");
+    await writePiece(dir,snapshot,isometricScenesJs,"");
+    await fixtureTone(dir,9);
+    const result=await runAnimateSandbox(dir);
+    assert.ok(result.ok,"sandbox run should succeed: "+result.log.slice(-2000));
+    assert.ok(result.video);
+    const probe=result.ffprobe as {streams:{codec_type:string;width?:number;height?:number}[];format:{duration:string}};
+    const video=probe.streams.find(s=>s.codec_type==="video")!;
+    assert.equal(video.width,1080); assert.equal(video.height,1920);
+    assert.ok(Math.abs(Number(probe.format.duration)-9)<1,"duration should be close to the requested 9s");
+    assert.equal(result.textCheck,"PASS");
   }finally{await rm(dir,{recursive:true,force:true});}
 });

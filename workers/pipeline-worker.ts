@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { Worker } from "bullmq";
-import { runRenderJob } from "@/lib/production/render-dispatch-engine";
+import { exportAnimateJob as runRenderJob } from "@/lib/production/animate-render";
 import {dispatchQueuedRenders} from "./render-dispatch";
 import { redis } from "@/lib/redis";
 import { PIPELINE_QUEUE_NAME, type PipelineJobData } from "@/lib/queue/pipeline";

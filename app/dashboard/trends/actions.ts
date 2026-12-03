@@ -31,7 +31,7 @@ export async function changeCandidate(id: string, _previous: string, form: FormD
     if (!changed.count || action !== "select") return;
     const c = await tx.trendCandidate.findFirstOrThrow({where:{id,trendScan:{triggeredBy:user.id}}});
     const project = await tx.project.create({data:{userId:user.id,trendCandidateId:id,title:c.suggestedTitle,
-      topic:c.topicName,estimatedCost:c.estimatedProductionCost,status:"QUEUED"}});
+      topic:c.topicName,estimatedCost:c.estimatedProductionCost,status:"QUEUED",engine:"ANIMATE"}});
     await tx.activityLog.create({data:{userId:user.id,projectId:project.id,message:"Konu seçildi: " + c.topicName}});
     });
   } catch {

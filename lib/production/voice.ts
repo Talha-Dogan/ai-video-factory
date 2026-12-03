@@ -1,14 +1,12 @@
 import {mp3Duration} from "./audio-duration";
-import {z} from "zod";
 import {readFile} from "node:fs/promises";
 import {db} from "@/lib/db";
 import {decryptSecret} from "@/lib/crypto";
+import {z} from "zod";
 import {alignment,wordsFromAlignment,alignedSceneBounds,FPS} from "./timing";
-import {sceneSpec,defaultDirection,primitives} from "./scene-spec";
 import {budgetCheck} from "./agent";
 import {mediaPath,removeMedia,storeAudio} from "./storage";
 export async function produceVoice(projectId:string,recording=false){
-  const project=await db.project.findUniqueOrThrow({where:{id:projectId},select:{engine:true}});
   const script=await db.script.findFirstOrThrow({where:{projectId,status:"APPROVED"},orderBy:{createdAt:"desc"},include:{versions:{orderBy:{versionNumber:"desc"},take:1},storyboards:{orderBy:{createdAt:"desc"},take:1,include:{scenePlans:{orderBy:{orderIndex:"asc"}}}}}});
   const version=script.versions[0], plans=script.storyboards[0]?.scenePlans;
   if(!version || !plans?.length)throw new Error("Onaylı metin ve kurgu planı gerekli.");
@@ -35,17 +33,10 @@ export async function produceVoice(projectId:string,recording=false){
       await tx.captionSegment.create({data:{projectId,audioAssetId:audio.id,startFrame,endFrame,text:group.map(w=>w.word).join(" "),words:group,style:{},groupIndex:groupIndex++}});
       i+=group.length;
     }
-    for(const [i,p] of plans.entries()){
-      if(recording){
-        const {startFrame,endFrame}=bounds[i];
-        await tx.captionSegment.create({data:{projectId,audioAssetId:audio.id,startFrame,endFrame,text:p.purpose,words:[],style:{type:"scene-heading"},groupIndex:i}});
-      }
-      // Animate engine reads ScenePlan+bounds directly at render time; it has no native Scene-row representation (objects/camera/template are native-only).
-      if(project.engine!=="NATIVE")continue;
-      const visual = Array.isArray(p.mainObjects) ? {...defaultDirection,objects:primitives.parse(p.mainObjects)} : sceneSpec.parse(p.mainObjects);
-      const template=visual.kind==="abstract"?visual.layout:visual.kind, objects=visual.kind==="abstract"?visual.objects:[];
-      const spec={scenePlanId:p.id,sceneIndex:i,...bounds[i],template,environment:p.environment,objects,camera:visual,actions:p.animationActions ?? []};
-      await tx.scene.upsert({where:{projectId_sceneIndex:{projectId,sceneIndex:i}},create:{projectId,...spec},update:spec});
+    // Animate engine reads ScenePlan+bounds directly at render time (lib/production/animate-snapshot.ts) — no per-scene DB row needed here.
+    if(recording)for(const [i,p] of plans.entries()){
+      const {startFrame,endFrame}=bounds[i];
+      await tx.captionSegment.create({data:{projectId,audioAssetId:audio.id,startFrame,endFrame,text:p.purpose,words:[],style:{type:"scene-heading"},groupIndex:i}});
     }
     if(!recording)await tx.apiUsage.create({data:{projectId,provider:"ELEVENLABS",characters:version.narrationText.length}});
     await tx.project.update({where:{id:projectId},data:{status:"REVIEW_REQUIRED"}});

@@ -528,3 +528,39 @@ function drawAsset(name, x, y, w, h, o = {}) {
   ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   ctx.restore(); return true;
 }
+
+// ---------------------------------------------------------------------
+//  kinetic captions — burned onto every frame from TIMELINE.narration, same look as the Native
+//  engine's render/composition.jsx: pop-in scale, thick black outline, soft drop shadow, no box.
+//  Always on (every style, no opt-out) — called once per frame by kit/morph.js's renderFrame(t).
+// ---------------------------------------------------------------------
+function drawCaptions(t) {
+  const active = (TIMELINE.narration || []).find((c) => t >= c.t0 && t < c.t1);
+  if (!active || !active.text.trim()) return;
+  const elapsed = t - active.t0, dur = Math.max(0.15, active.t1 - active.t0);
+  const enterP = clamp(elapsed / 0.11), exitP = clamp((dur - elapsed) / 0.06);
+  const popScale = enterP < 0.7 ? lerp(0.88, 1.05, enterP / 0.7) : lerp(1.05, 1.0, (enterP - 0.7) / 0.3);
+  const slideY = (1 - EZ.o3(enterP)) * (H * 0.012), alpha = Math.min(EZ.o3(enterP), exitP);
+  const fontSize = Math.round(W * 0.072), lineHeight = fontSize * 1.14;
+  const text = active.text.trim().toUpperCase(), words = text.split(/\s+/);
+  let lines = [text];
+  if (words.length >= 3 || (() => { ctx.font = `900 ${fontSize}px 'Montserrat', 'Arial Black', Impact, sans-serif`; return ctx.measureText(text).width > W * 0.84; })()) {
+    const mid = Math.ceil(words.length / 2);
+    lines = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+  }
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `900 ${fontSize}px 'Montserrat', 'Arial Black', Impact, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const baseX = W / 2, baseY = H * 0.775 - ((lines.length - 1) * lineHeight) / 2 + slideY;
+  ctx.translate(baseX, baseY); ctx.scale(popScale, popScale); ctx.translate(-baseX, -baseY);
+  lines.forEach((line, li) => {
+    const ly = baseY + li * lineHeight;
+    ctx.shadowColor = 'rgba(0,0,0,0.72)'; ctx.shadowBlur = fontSize * 0.24; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = fontSize * 0.08;
+    ctx.lineJoin = 'round'; ctx.miterLimit = 2; ctx.lineWidth = fontSize * 0.17; ctx.strokeStyle = '#000000';
+    ctx.strokeText(line, baseX, ly);
+    ctx.shadowColor = 'transparent'; ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(line, baseX, ly);
+  });
+  ctx.restore();
+}

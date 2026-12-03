@@ -36,6 +36,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
-      - run: npx remotion browser ensure
+      # Builds the Animate engine's render sandbox (lib/production/animate-sandbox.ts shells out to
+      # `docker run animate-sandbox:7e5eb56`) — cached via the GitHub Actions cache so this 5-minute
+      # cron doesn't rebuild ffmpeg/Playwright from scratch every run, only on real Dockerfile/vendor changes.
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/animate-sandbox/Dockerfile
+          tags: animate-sandbox:7e5eb56
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - run: npm run worker:once
 

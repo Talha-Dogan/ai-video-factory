@@ -10,11 +10,12 @@ import {
   testElevenLabs,
   testYouTube,
   testWebSearch,
+  testGoogleAiStudio,
 } from "@/lib/providers/connection-tests";
 
 const SETTINGS_PATH = "/dashboard/settings";
 
-const PROVIDER_NAMES = ["OPENROUTER", "ELEVENLABS", "YOUTUBE", "WEB_SEARCH"] as const;
+const PROVIDER_NAMES = ["OPENROUTER", "ELEVENLABS", "YOUTUBE", "WEB_SEARCH", "GOOGLE_AI_STUDIO"] as const;
 type ProviderName = (typeof PROVIDER_NAMES)[number];
 
 function assertProvider(value: FormDataEntryValue | null): ProviderName {
@@ -78,6 +79,7 @@ const TEST_FNS: Record<ProviderName, (apiKey: string) => Promise<{ success: bool
   ELEVENLABS: testElevenLabs,
   YOUTUBE: testYouTube,
   WEB_SEARCH: testWebSearch,
+  GOOGLE_AI_STUDIO: testGoogleAiStudio,
 };
 
 export async function testProviderConnectionAction(formData: FormData) {
