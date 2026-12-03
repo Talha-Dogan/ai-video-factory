@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Library } from "lucide-react";
+import { Library, Download, ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { Panel } from "@/components/dashboard/panel";
 import { db } from "@/lib/db";
 
 export default async function LibraryPage() {
@@ -17,7 +18,12 @@ export default async function LibraryPage() {
         title="Video Kütüphanesi"
         description="Tamamlanmış projeler — önizleme, indirme ve yeniden düzenleme"
       />
-      <Link className="mb-4 inline-block text-accent underline" href="/dashboard/production">Üretim projesini aç</Link>
+      <Link
+        className="mb-4 inline-flex items-center gap-1 text-sm text-accent hover:underline"
+        href="/dashboard/production"
+      >
+        Üretim projesini aç
+      </Link>
       {videos.length === 0 ? (
         <EmptyState
           icon={Library}
@@ -27,13 +33,21 @@ export default async function LibraryPage() {
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {videos.map((v) => (
-            <li key={v.id} className="rounded-lg border border-border bg-surface p-4">
-              <p className="text-sm font-medium text-text">{v.project.title}</p>
-              <video controls preload="metadata" className="max-h-80" src={"/api/production/media/"+v.id}/>
-              <a className="mr-4 text-accent" href={"/api/production/media/"+v.id+"?download"}>MP4 indir</a>
-              <Link href={"/dashboard/production?project="+v.projectId}>Projeyi aç</Link>
-              <p className="mt-1 text-xs text-text-dim">{v.durationSec.toFixed(0)}s</p>
-            </li>
+            <Panel as="li" key={v.id} className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-text">{v.project.title}</p>
+                <span className="shrink-0 text-xs text-text-dim">{v.durationSec.toFixed(0)}s</span>
+              </div>
+              <video controls preload="metadata" className="w-full rounded-lg" src={"/api/production/media/"+v.id}/>
+              <div className="flex items-center gap-4 text-sm">
+                <a className="inline-flex items-center gap-1 text-text-dim hover:text-text" href={"/api/production/media/"+v.id+"?download"}>
+                  <Download className="h-3.5 w-3.5" /> MP4 indir
+                </a>
+                <Link className="inline-flex items-center gap-1 text-text-dim hover:text-text" href={"/dashboard/production?project="+v.projectId}>
+                  <ArrowUpRight className="h-3.5 w-3.5" /> Projeyi aç
+                </Link>
+              </div>
+            </Panel>
           ))}
         </ul>
       )}

@@ -41,7 +41,7 @@ export default async function OverviewPage() {
       </div>
 
       <div className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold text-text">Canlı iş akışı</h2>
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-dim">Canlı iş akışı</h2>
         {stats.recentActivity.length === 0 ? (
           <EmptyState
             icon={Activity}
@@ -49,9 +49,9 @@ export default async function OverviewPage() {
             description="Bir trend taraması başlattığınızda veya bir agent çalıştığında burada gerçek zamanlı kayıtlar görünecek."
           />
         ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
             {stats.recentActivity.map((entry) => (
-              <li key={entry.id} className="flex items-center justify-between px-4 py-3 text-sm">
+              <li key={entry.id} className="flex items-center justify-between px-4 py-3 text-sm transition-colors hover:bg-surface-2">
                 <div>
                   <span className="text-text">{entry.message}</span>
                   {entry.project && (
