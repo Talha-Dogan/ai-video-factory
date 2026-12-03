@@ -1,15 +1,22 @@
 import React,{useLayoutEffect,useRef,useState} from 'react';
 import {AbsoluteFill,Audio,useCurrentFrame,delayRender,continueRender,cancelRender} from 'remotion';
 import * as THREE from 'three';
-import {playback, sourceFrame} from './cut.mjs';
+import {playback, sourceFrame, OUTPUT_FPS} from './cut.mjs';
 import {pose,cameraAt} from './motion.mjs';
 import {buildAnatomy,animateAnatomy,buildMolecule,buildObject} from './models.mjs';
+
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const easeOutCubic=(t)=>1-(1-t)**3;
 
 const shapes={
   sphere:()=>new THREE.SphereGeometry(.66,36,28),
   ring:()=>new THREE.TorusGeometry(.56,.17,20,48),
   cube:()=>new THREE.BoxGeometry(.96,.96,.96),
   cone:()=>new THREE.ConeGeometry(.6,1.25,32),
+  cylinder:()=>new THREE.CylinderGeometry(.58,.58,1.1,28),
+  pyramid:()=>new THREE.ConeGeometry(.68,1.15,4),
+  diamond:()=>new THREE.OctahedronGeometry(.62,0),
 };
 function buildAbstract(spec){
   const group=new THREE.Group();
@@ -63,6 +70,11 @@ export function Film({scenes,captions,audio,frames,duration}){
   const frame=sourceFrame(useCurrentFrame(),frames,duration),shot=scenes.find(s=>frame>=s.start&&frame<s.end)??scenes[scenes.length-1];
   if (!shot) return null;
   const caption=captions.find(c=>frame>=c.start&&frame<c.end);
+  // Kinetic-caption pop-in/fade-out, timed off the same source-frame clock as the scene cut.
+  const elapsed=caption?(frame-caption.start)/OUTPUT_FPS:0, dur=caption?Math.max(.15,(caption.end-caption.start)/OUTPUT_FPS):1;
+  const enterP=clamp(elapsed/0.11,0,1), exitP=clamp((dur-elapsed)/0.06,0,1);
+  const popScale=enterP<0.7?lerp(0.88,1.05,enterP/0.7):lerp(1.05,1,(enterP-0.7)/0.3);
+  const alpha=Math.min(easeOutCubic(enterP),exitP);
   return <AbsoluteFill style={{background:'linear-gradient(#102c41,#135168 54%,#081b29)',color:'white',fontFamily:'Arial'}}>
     <div style={{margin:'150px 78px 0',fontSize:55,fontWeight:700}}>{shot.title}</div>
     <svg aria-hidden="true" viewBox="0 0 1080 1920" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}>
@@ -70,7 +82,7 @@ export function Film({scenes,captions,audio,frames,duration}){
       <path d="M 72 1250 C 190 1250 220 1020 372 1020 S 602 1220 710 1020 S 860 770 1008 770" fill="none" stroke="#77aab5" strokeWidth="6"/>
     </svg>
     <div style={{position:'absolute',top:420,width:'100%',height:1050}}><Diagram shot={shot} progress={Math.min(1,(frame-shot.start)/Math.max(1,shot.end-shot.start))}/></div>
-    <div style={{position:'absolute',left:78,right:78,bottom:110,textAlign:'center',fontSize:54,lineHeight:1.2,fontWeight:700,color:'#fff',backgroundColor:'#101820',padding:'14px 20px',display:caption?'block':'none'}}>{caption?.text}</div>
+    <div style={{position:'absolute',left:40,right:40,top:'77.5%',transform:`translateY(-50%) scale(${popScale})`,opacity:alpha,textAlign:'center',textTransform:'uppercase',fontFamily:"'Montserrat','Arial Black',Impact,sans-serif",fontWeight:900,fontSize:78,lineHeight:1.14,color:'#fff',WebkitTextStroke:'6px #000',textShadow:'0 6px 19px rgba(0,0,0,0.72)',display:caption?'block':'none'}}>{caption?.text}</div>
     <Audio src={audio} playbackRate={playback(frames,duration)}/>
   </AbsoluteFill>;
 }

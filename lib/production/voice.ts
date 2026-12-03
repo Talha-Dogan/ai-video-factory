@@ -21,13 +21,19 @@ export async function produceVoice(projectId:string,recording=false){
   const filePath=await storeAudio(bytes);
   try{await db.$transaction(async tx=>{
     const audio=await tx.audioAsset.create({data:{projectId,scriptId:script.id,scriptVersionId:version.id,voiceId:cfg.voiceId,provider:recording?"IMPORTED":"ELEVENLABS",text:recording?"":version.narrationText,settings:cfg,filePath,durationSec,wordAlignments:{create:words}}});
-    for(let i=0;i<words.length;i+=5){
-      const group=words.slice(i,i+5);
+    // Kinetic captions: 1-2 word punchy chunks (pair up only if short and not sentence-final), not a flat N-word window.
+    let groupIndex=0;
+    for(let i=0;i<words.length;){
+      const w1=words[i],w2=words[i+1];
+      const takeTwo=Boolean(w2)&&w1.word.length+w2.word.length<=12&&!/[.!?:]$/.test(w1.word);
+      const group=takeTwo?[w1,w2]:[w1];
       const startFrame=Math.floor(group[0].startTimeSec*FPS);
-      const nextStart=words[i+5]?Math.floor(words[i+5].startTimeSec*FPS):Math.ceil(durationSec*FPS);
+      const next=words[i+group.length];
+      const nextStart=next?Math.floor(next.startTimeSec*FPS):Math.ceil(durationSec*FPS);
       const endFrame=Math.min(nextStart,Math.ceil(group.at(-1)!.endTimeSec*FPS));
       if(endFrame<=startFrame)throw new Error("Altyazı görünür bir kareye sığmıyor.");
-      await tx.captionSegment.create({data:{projectId,audioAssetId:audio.id,startFrame,endFrame,text:group.map(w=>w.word).join(" "),words:group,style:{},groupIndex:i/5}});
+      await tx.captionSegment.create({data:{projectId,audioAssetId:audio.id,startFrame,endFrame,text:group.map(w=>w.word).join(" "),words:group,style:{},groupIndex:groupIndex++}});
+      i+=group.length;
     }
     for(const [i,p] of plans.entries()){
       if(recording){
