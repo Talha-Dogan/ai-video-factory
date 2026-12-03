@@ -21,7 +21,7 @@ export function ProviderKeyCard({
   description,
   record,
 }: {
-  provider: "OPENROUTER" | "ELEVENLABS" | "YOUTUBE" | "WEB_SEARCH";
+  provider: "OPENROUTER" | "ELEVENLABS" | "YOUTUBE" | "WEB_SEARCH" | "GOOGLE_AI_STUDIO";
   title: string;
   description: string;
   record: {
@@ -35,6 +35,8 @@ export function ProviderKeyCard({
   const status = record?.lastTestStatus ?? "UNTESTED";
   const emptyPlaceholder = provider === "WEB_SEARCH"
     ? "İsteğe bağlı — Brave Search anahtarını daha sonra ekleyebilirsiniz"
+    : provider === "GOOGLE_AI_STUDIO"
+    ? "İsteğe bağlı — aistudio.google.com üzerinden alınan anahtarı girin"
     : "API anahtarını girin";
 
   return (

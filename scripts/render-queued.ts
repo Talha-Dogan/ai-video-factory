@@ -1,6 +1,6 @@
 import "dotenv/config";
 import {db} from "@/lib/db";
-import {runRenderJob} from "@/lib/production/render-dispatch-engine";
+import {exportAnimateJob as runRenderJob} from "@/lib/production/animate-render";
 
 async function main(){
   const jobs=await db.renderJob.findMany({

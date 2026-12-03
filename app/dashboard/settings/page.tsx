@@ -64,6 +64,12 @@ export default async function SettingsPage() {
             description="Trend keşfi ve araştırma için web araması"
             record={byProvider.WEB_SEARCH ?? null}
           />
+          <ProviderKeyCard
+            provider="GOOGLE_AI_STUDIO"
+            title="Google AI Studio (Gemini)"
+            description="Photoreal 3D stili için LLM'in ürettiği Three.js sahne kodu"
+            record={byProvider.GOOGLE_AI_STUDIO ?? null}
+          />
         </div>
       </section>
 

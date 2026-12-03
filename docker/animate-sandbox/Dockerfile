@@ -1,5 +1,5 @@
 # Render sandbox for the Animate video engine. Builds LLM-authored scene JS inside an isolated,
-# network-disabled container — see lib/video-engine/animate/sandbox.ts for the docker run flags
+# network-disabled container — see lib/production/animate-sandbox.ts for the docker run flags
 # (--network none, --read-only, --cpus/--memory/--pids-limit, non-root user).
 FROM mcr.microsoft.com/playwright:v1.49.0-noble
 

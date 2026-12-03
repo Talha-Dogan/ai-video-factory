@@ -15,6 +15,7 @@ export async function runAnimateSandbox(hostDir:string):Promise<SandboxResult>{
   const args=["run","--rm","--name",name,
     "--network","none","--cpus","4","--memory","3g","--memory-swap","3g","--pids-limit","256",
     "--security-opt","no-new-privileges",
+    "--read-only","--tmpfs","/tmp:rw,size=1g,mode=1777","--tmpfs","/home/render:rw,size=512m,uid=10001,gid=10001",
     "-v",hostDir+":/work:rw",
     ANIMATE_SANDBOX_IMAGE];
   let log="";

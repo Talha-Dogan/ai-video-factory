@@ -124,6 +124,7 @@ function renderFrame(t, canvas, sub) {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (STYLE.post) STYLE.post();
+  drawCaptions(t);
   ctx.restore();
   return s.id;
 }
