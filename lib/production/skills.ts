@@ -11,15 +11,19 @@ const CHAR_BUDGET = 60_000;
 /**
  * Builds the skill-knowledge section for one agent call: only rows whose applicableAgents
  * includes `role`, whose applicableStyles is empty or contains opts.style, and whose
- * runtimeRestrictions.engine (if set) matches opts.engine. Returns "" when nothing applies —
- * most agent calls (TREND, RESEARCH, EDITORIAL, ...) have no skills yet and pay no extra tokens.
+ * runtimeRestrictions.engine/category (if set) match opts.engine/opts.category. Returns "" when
+ * nothing applies — most agent calls (TREND, RESEARCH, EDITORIAL, ...) have no skills yet and pay
+ * no extra tokens. category has no dedicated DB column (unlike style's applicableStyles) — it
+ * reuses the same free-form runtimeRestrictions JSON column as engine, so adding it needed no
+ * migration; see lib/production/video-categories.ts.
  */
-export async function skillContext(role: AgentRole, opts: { engine?: VideoEngine; style?: string } = {}): Promise<string> {
+export async function skillContext(role: AgentRole, opts: { engine?: VideoEngine; style?: string; category?: string } = {}): Promise<string> {
   const rows = await db.skill.findMany({ where: { isActive: true, applicableAgents: { has: role } } });
   const matching = rows.filter((row) => {
     if (row.applicableStyles.length && (!opts.style || !row.applicableStyles.includes(opts.style))) return false;
-    const restrictions = row.runtimeRestrictions as { engine?: VideoEngine } | null;
+    const restrictions = row.runtimeRestrictions as { engine?: VideoEngine; category?: string } | null;
     if (restrictions?.engine && restrictions.engine !== opts.engine) return false;
+    if (restrictions?.category && restrictions.category !== opts.category) return false;
     return true;
   });
   if (!matching.length) return "";

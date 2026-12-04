@@ -9,9 +9,10 @@ import {RenderRefresh} from "./refresh";
 import {DurationForm} from "./duration-form";
 import {NewProjectForm} from "./new-project-form";
 import {RestyleForm} from "./restyle-form";
-import {StoryboardPreview,RenderProgress} from "./storyboard-preview";
+import {StoryboardPreview,RenderProgress,VideoPlaceholder} from "./storyboard-preview";
 import {ANIMATE_STYLES} from "@/lib/production/animate-styles";
 import {animateEngineOptions} from "@/lib/production/animate-snapshot";
+import {VIDEO_CATEGORIES} from "@/lib/production/video-categories";
 
 function projectStatusTone(status: string): "success" | "danger" | "warning" | "accent" {
   if (status === "COMPLETED") return "success";
@@ -39,6 +40,7 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
   const readyForRender=!!(p && audio);
   const currentOptions=p?animateEngineOptions.parse(p.engineOptions ?? {}):undefined;
   const styleLabel=currentOptions && ANIMATE_STYLES.find(s=>s.id===currentOptions.style)?.label;
+  const categoryLabel=currentOptions && VIDEO_CATEGORIES.find(c=>c.id===currentOptions.videoCategory)?.label;
   const activeJob=p?.status==="RENDERING"?p.renderJobs[0]:undefined;
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -62,6 +64,7 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
             <h2 className="font-semibold text-text">{p.title}</h2>
             <div className="mt-1.5 flex items-center gap-1.5">
               <Badge tone={projectStatusTone(p.status)}>{p.status}</Badge>
+              {categoryLabel && <Badge tone="neutral">{categoryLabel}</Badge>}
               {styleLabel && <Badge tone="neutral">{styleLabel}</Badge>}
             </div>
           </div>
@@ -85,9 +88,9 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
         <Panel as="section" className="flex flex-col items-center">
           {activeJob?<RenderProgress progress={activeJob.progress} status={activeJob.status}/>
           :shots.length?<StoryboardPreview shots={shots}/>
-          :<div className="w-full space-y-3 text-center">
+          :<div className="flex w-full flex-col items-center space-y-3 text-center">
             {idea?<><h3 className="font-semibold text-text">{idea.englishTitle}</h3><p className="text-sm text-text-dim">{idea.openingHook}</p><p className="text-sm text-text-dim">{idea.mainAngle}</p><p className="text-sm text-text-dim">{idea.visualApproach}</p><p className="text-sm text-text-dim">{idea.finalReveal}</p></>
-              :<p className="text-text-dim">Konsept hazırlanıyor…</p>}
+              :<VideoPlaceholder label="Konsept hazırlanıyor…"/>}
             {script && <p className="mt-3 text-sm text-text">{script.versions[0]?.narrationText}</p>}
           </div>}
           {readyForRender && audio && <div className="mt-3 flex flex-col items-center gap-1">

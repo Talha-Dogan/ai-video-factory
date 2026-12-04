@@ -2,15 +2,17 @@
 import {useActionState,useState} from "react";
 import {motion} from "motion/react";
 import {createProjectAction} from "./actions";
-import {StylePicker,Toggle} from "./style-picker";
+import {StylePicker,CategoryPicker,Toggle} from "./style-picker";
 import {pickAutomaticStyle,type AnimateStyleId} from "@/lib/production/animate-styles";
+import {DEFAULT_VIDEO_CATEGORY,type VideoCategoryId} from "@/lib/production/video-categories";
 
 export function NewProjectForm(){
   const [message,action,pending]=useActionState(createProjectAction,"");
   const [topic,setTopic]=useState("");
   const [automatic,setAutomatic]=useState(true);
   const [style,setStyle]=useState<AnimateStyleId>("cut-paper");
-  const previewStyle = automatic ? (topic.trim() ? pickAutomaticStyle(topic) : "cut-paper") : style;
+  const [category,setCategory]=useState<VideoCategoryId>(DEFAULT_VIDEO_CATEGORY);
+  const previewStyle = automatic ? (topic.trim() ? pickAutomaticStyle(topic,category) : "cut-paper") : style;
   return <form action={action} className="space-y-4">
     <label className="block">
       <span className="text-sm text-text-dim">Hangi konuda video istiyorsun?</span>
@@ -18,6 +20,10 @@ export function NewProjectForm(){
         placeholder="Örn. Örümcekler ağlarını nasıl örer?"
         className="mt-1 w-full rounded-md border border-border bg-surface-2 p-2 text-sm text-text outline-none transition-colors focus:border-accent"/>
     </label>
+    <div className="space-y-2 rounded-lg border border-border bg-surface-2/50 p-3">
+      <span className="text-sm text-text-dim">Video kategorisi</span>
+      <CategoryPicker name="videoCategory" value={category} onChange={setCategory} layoutId="new-project-category"/>
+    </div>
     <div className="space-y-3 rounded-lg border border-border bg-surface-2/50 p-3">
       <div className="flex items-center justify-between">
         <span className="text-sm text-text-dim">Görsel stil</span>

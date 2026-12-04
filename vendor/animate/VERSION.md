@@ -12,10 +12,13 @@ built around:
 
 - `tools/build.mjs`, `tools/export.mjs`, `tools/review.mjs`, `tools/textcheck.mjs`, `tools/gpu.mjs`
 - `kit/core.js`, `kit/morph.js`, `kit/board.js`, `kit/score-head.js`, `kit/score-tail.js`
-- `styles/cut-paper/*`, `styles/math/*` — the two styles this integration ships with verified,
-  tested support. The other 5 real styles in upstream (crosshatch, riso, sketchbook, pixel,
-  isometric) are intentionally not vendored yet; the engine registry lists them as unavailable
-  rather than faking support.
+- `styles/cut-paper/*`, `styles/math/*`, `styles/isometric/*`, `styles/crosshatch/*`, `styles/riso/*`,
+  `styles/sketchbook/*`, `styles/pixel/*` — all 7 real Canvas2D styles upstream ships, each just
+  `kit.js` + `STYLE.md` (their `demo/` folders and `sample.png` reference images are upstream
+  authoring aids, not runtime dependencies, so they're not copied). `styles/three-d/*` and
+  `styles/photoreal-3d/*` are this project's own original styles — not from upstream, see below.
+  Re-run `npm run db:seed-skills` after vendoring a style so its `animate-kit-<style>` Skill row
+  (lib/production/skills.ts) gets seeded — `AVAILABLE_ANIMATE_STYLES` drives that loop automatically.
 
 Not vendored: `tools/voice.mjs`/`beats.mjs` (this app's own ElevenLabs + word-alignment pipeline
 already does voice timing — `lib/production/voice.ts` — so the upstream Python/faster-whisper path

@@ -1,7 +1,8 @@
 // =====================================================================
 //  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
 //  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
-//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone,
+//  whoosh, impact, click, out, osc, env. Mastering: setMixProfile('default'|'talking-head'|'music-forward').
 //  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
 // =====================================================================
 // live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
@@ -94,6 +95,14 @@ async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
   const noise = makeNoise(ac, 3.0);
   let to = 'm';   // which bus the helpers below write to
 
+  // Named mastering profiles for score-tail.js's loudness stage (local to this buildScore() call,
+  // so stems re-select it safely — see score-tail.js for why stems skip this branch anyway).
+  // Call setMixProfile(name) once from the score body if the default (-17 dBFS, today's unchanged
+  // behavior) isn't right for the piece.
+  const MIX_PROFILES = { default: { lufs: -17, ceiling: 0.89 }, 'talking-head': { lufs: -19, ceiling: 0.85 }, 'music-forward': { lufs: -14, ceiling: 0.92 } };
+  let MIX_PROFILE = 'default';
+  const setMixProfile = (name) => { if (MIX_PROFILES[name]) MIX_PROFILE = name; };
+
   // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
   const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
   const out = (node, pan = 0, send = 0) => {
@@ -160,3 +169,9 @@ async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
   }
   const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
   const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+
+  // ---- v3 transition SFX cues (whoosh/impact/click) for shot boundaries — built from the same
+  // primitives as everything above. "Rise" needs no new helper: riser(t0, t1, vel) already covers it.
+  function whoosh(t0, t1, vel, pan = 0, dir = 1) { sweep(t0, t1, vel, dir > 0 ? 300 : 5000, dir > 0 ? 5000 : 300, pan); }
+  function impact(t, vel, pan = 0) { sub(t, vel); noiseHit(t, 0.09, 'lowpass', 2200, 0.8, vel * 0.7, pan, 0.3, 500); }
+  function click(t, vel, pan = 0) { noiseHit(t, 0.02, 'highpass', 4000, 3, vel, pan, 0.08); }

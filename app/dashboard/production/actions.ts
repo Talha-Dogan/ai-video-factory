@@ -22,6 +22,7 @@ export async function createProjectAction(_previous:string,form:FormData){
     automaticStyle:form.get("automaticStyle")==="true",
     music:form.get("music")==="true",
     captions:form.get("captions")==="true",
+    videoCategory:form.get("videoCategory")||undefined,
   });
   let projectId:string|undefined;
   try{
@@ -61,7 +62,8 @@ export async function productionAction(id:string,_previous:string,form:FormData)
       const narration=z.string().trim().min(10).max(4000).parse(form.get("narration"));
       if(project.status!=="SCRIPT_REVIEW")throw new Error("Senaryo inceleme aşamasında değil.");
       const baseline=await db.script.findFirstOrThrow({where:{projectId:id},orderBy:{createdAt:"desc"},include:{videoConcept:true,versions:{orderBy:{versionNumber:"desc"},take:1}}});
-      const updatedBoard=baseline.versions[0].narrationText===narration?null:await planStoryboard(id,narration,baseline.videoConcept);
+      const category=animateEngineOptions.parse(project.engineOptions ?? {}).videoCategory;
+      const updatedBoard=baseline.versions[0].narrationText===narration?null:await planStoryboard(id,narration,baseline.videoConcept,category);
       await db.$transaction(async tx=>{
         const row=await tx.project.updateMany({where:{id,userId:user.id,status:"SCRIPT_REVIEW"},data:{status:"VOICE_GENERATING"}});
         if(!row.count)throw new Error("Senaryo zaten işlendi.");

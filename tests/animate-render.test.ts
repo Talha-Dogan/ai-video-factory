@@ -46,11 +46,11 @@ function shot2() {
 function fixtureSnapshot(seconds:number,captions:boolean,style:AnimateSnapshot["style"]="cut-paper"):AnimateSnapshot{
   const half=seconds/2;
   return {
-    engine:"ANIMATE",style,music:false,captions,
+    engine:"ANIMATE",style,music:false,musicGenre:"cinematic-ambient",captions,videoCategory:"documentary",
     audioFile:"fixture.mp3",durationSec:seconds,topic:"Fixture render test (Türkçe karakter: ışık, çağ)",
     shots:[
-      {key:"shot1",title:"Night",narrationPassage:"test",visualDescription:"a navy night wall with a moon",environment:"night",cameraAngle:"wide",cameraMovement:"none",lighting:"cool",t0:0,t1:half},
-      {key:"shot2",title:"Morning",narrationPassage:"test",visualDescription:"a mint morning wall with a sun",environment:"morning",cameraAngle:"wide",cameraMovement:"none",lighting:"warm",t0:half,t1:seconds},
+      {key:"shot1",title:"Night",narrationPassage:"test",visualDescription:"a navy night wall with a moon",environment:"night",cameraAngle:"wide",cameraMovement:"none",lighting:"cool",t0:0,t1:half,characterRequirements:[]},
+      {key:"shot2",title:"Morning",narrationPassage:"test",visualDescription:"a mint morning wall with a sun",environment:"morning",cameraAngle:"wide",cameraMovement:"none",lighting:"warm",t0:half,t1:seconds,characterRequirements:[]},
     ],
     narration:captions?[{t0:0,t1:half,text:"Işık çağı başlıyor"},{t0:half,t1:seconds,text:"and the morning grows"}]:[],
   };
@@ -133,6 +133,75 @@ function shot2() {
 }
 `;
 
+// crosshatch scenes using the real vendored styles/crosshatch/kit.js (paperSheet/darkWorld/dotHero/
+// inkTag/inkCaption) — proves the 4 newly-vendored styles (crosshatch/riso/sketchbook/pixel) actually
+// render through the real sandbox, not just "the kit.js file exists and looks safe".
+const crosshatchScenesJs=`
+function shot1() {
+  paperSheet('sheet1');
+  inkTag('fixture');
+  dotHero(540, 1000, 140, { mood: 'happy' });
+  inkCaption('a fixture render, not a real story');
+}
+function shot2() {
+  darkWorld('dark1');
+  dotHero(540, 1000, 140, { dark: true, mood: 'wow' });
+  inkCaption('ink and crosshatch, for real');
+}
+`;
+
+// riso scenes using the real vendored styles/riso/kit.js (STYLE.backdrop/STYLE.hero print their own
+// sheet/layer internally; risoTag/risoCaption are the style's deferred caption helpers)
+const risoScenesJs=`
+function shot1() {
+  STYLE.backdrop('#dce8ea');
+  risoTag('fixture');
+  STYLE.hero(540, 1000, 240, { mood: 'happy' });
+  risoCaption('a fixture render, not a real story');
+}
+function shot2() {
+  STYLE.backdrop('#f0d9c8');
+  STYLE.hero(540, 1000, 240, { mood: 'wow', look: [0.3, -0.2] });
+  risoCaption('three inks, overprinted for real');
+}
+`;
+
+// sketchbook scenes using the real vendored styles/sketchbook/kit.js (sketchPage/doodleHero/pageTag/pageCaption)
+const sketchbookScenesJs=`
+function shot1() {
+  sketchPage({ grid: 'dots' });
+  pageTag('fixture');
+  doodleHero(540, 1000, 240, { mood: 'happy', legs: true, step: 0.4 });
+  pageCaption(['a fixture render, not a real story']);
+}
+function shot2() {
+  sketchPage({ grid: 'ruled', tint: SK.terra, tintA: 0.08 });
+  doodleHero(540, 1000, 240, { mood: 'wow', arms: [1.2, 1.4] });
+  pageCaption(['graphite and one accent, for real']);
+}
+`;
+
+// pixel scenes using the real vendored styles/pixel/kit.js (lowres/pfill/pellipse/pixHero/pixTag/pixCaption) —
+// everything inside lowres() is in low-res pixel coordinates, per the kit's own doc comment.
+const pixelScenesJs=`
+function shot1() {
+  lowres(8, (w, h) => {
+    pfill(PAL16.night);
+    pellipse(w / 2, h * 0.3, 10, 10, PAL16.yellow);
+    pixHero(w / 2, h * 0.65, 8, { mood: 'happy' });
+  });
+  pixTag('fixture');
+  pixCaption('a fixture render, not a real story');
+}
+function shot2() {
+  lowres(8, (w, h) => {
+    pfill(PAL16.ink);
+    pixHero(w / 2, h * 0.6, 10, { mood: 'wow', look: [0.4, -0.3] });
+  });
+  pixCaption('bitmap font and dithering, for real');
+}
+`;
+
 test("cut-paper fixture: 10s vertical render produces a valid, correctly-sized MP4",{skip:SKIP},async()=>{
   const dir=await mkdtemp(path.join(os.tmpdir(),"animate-test-"));
   try{
@@ -210,6 +279,74 @@ test("isometric fixture: 9s vertical render produces a valid MP4 using the isome
     const video=probe.streams.find(s=>s.codec_type==="video")!;
     assert.equal(video.width,1080); assert.equal(video.height,1920);
     assert.ok(Math.abs(Number(probe.format.duration)-9)<1,"duration should be close to the requested 9s");
+    assert.equal(result.textCheck,"PASS");
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test("crosshatch fixture: 8s vertical render produces a valid MP4 using the crosshatch kit (paperSheet/dotHero/darkWorld)",{skip:SKIP},async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),"animate-test-"));
+  try{
+    const snapshot=fixtureSnapshot(8,true,"crosshatch");
+    await writePiece(dir,snapshot,crosshatchScenesJs,"");
+    await fixtureTone(dir,8);
+    const result=await runAnimateSandbox(dir);
+    assert.ok(result.ok,"sandbox run should succeed: "+result.log.slice(-2000));
+    assert.ok(result.video);
+    const probe=result.ffprobe as {streams:{codec_type:string;width?:number;height?:number}[];format:{duration:string}};
+    const video=probe.streams.find(s=>s.codec_type==="video")!;
+    assert.equal(video.width,1080); assert.equal(video.height,1920);
+    assert.ok(Math.abs(Number(probe.format.duration)-8)<1,"duration should be close to the requested 8s");
+    assert.equal(result.textCheck,"PASS");
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test("riso fixture: 8s vertical render produces a valid MP4 using the riso kit (STYLE.backdrop/STYLE.hero print plates)",{skip:SKIP},async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),"animate-test-"));
+  try{
+    const snapshot=fixtureSnapshot(8,true,"riso");
+    await writePiece(dir,snapshot,risoScenesJs,"");
+    await fixtureTone(dir,8);
+    const result=await runAnimateSandbox(dir);
+    assert.ok(result.ok,"sandbox run should succeed: "+result.log.slice(-2000));
+    assert.ok(result.video);
+    const probe=result.ffprobe as {streams:{codec_type:string;width?:number;height?:number}[];format:{duration:string}};
+    const video=probe.streams.find(s=>s.codec_type==="video")!;
+    assert.equal(video.width,1080); assert.equal(video.height,1920);
+    assert.ok(Math.abs(Number(probe.format.duration)-8)<1,"duration should be close to the requested 8s");
+    assert.equal(result.textCheck,"PASS");
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test("sketchbook fixture: 9s vertical render produces a valid MP4 using the sketchbook kit (sketchPage/doodleHero)",{skip:SKIP},async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),"animate-test-"));
+  try{
+    const snapshot=fixtureSnapshot(9,true,"sketchbook");
+    await writePiece(dir,snapshot,sketchbookScenesJs,"");
+    await fixtureTone(dir,9);
+    const result=await runAnimateSandbox(dir);
+    assert.ok(result.ok,"sandbox run should succeed: "+result.log.slice(-2000));
+    assert.ok(result.video);
+    const probe=result.ffprobe as {streams:{codec_type:string;width?:number;height?:number}[];format:{duration:string}};
+    const video=probe.streams.find(s=>s.codec_type==="video")!;
+    assert.equal(video.width,1080); assert.equal(video.height,1920);
+    assert.ok(Math.abs(Number(probe.format.duration)-9)<1,"duration should be close to the requested 9s");
+    assert.equal(result.textCheck,"PASS");
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test("pixel fixture: 8s vertical render produces a valid MP4 using the pixel kit (lowres/pixHero/pixTag/pixCaption)",{skip:SKIP},async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),"animate-test-"));
+  try{
+    const snapshot=fixtureSnapshot(8,true,"pixel");
+    await writePiece(dir,snapshot,pixelScenesJs,"");
+    await fixtureTone(dir,8);
+    const result=await runAnimateSandbox(dir);
+    assert.ok(result.ok,"sandbox run should succeed: "+result.log.slice(-2000));
+    assert.ok(result.video);
+    const probe=result.ffprobe as {streams:{codec_type:string;width?:number;height?:number}[];format:{duration:string}};
+    const video=probe.streams.find(s=>s.codec_type==="video")!;
+    assert.equal(video.width,1080); assert.equal(video.height,1920);
+    assert.ok(Math.abs(Number(probe.format.duration)-8)<1,"duration should be close to the requested 8s");
     assert.equal(result.textCheck,"PASS");
   }finally{await rm(dir,{recursive:true,force:true});}
 });

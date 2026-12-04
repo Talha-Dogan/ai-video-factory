@@ -1,6 +1,7 @@
   // =====================================================================
   //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
-  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  //  (RMS-normalise to the active MIX_PROFILE's target — -17 dBFS by default, see score-head.js's
+  //  setMixProfile() — with a look-ahead limiter at that profile's ceiling; stems share the mix gain curve)
   // =====================================================================
   const buf = await ac.startRendering();
   // fold the tail over the loop point so the loop is seamless
@@ -11,9 +12,10 @@
   // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
   let k = normIn?.k, g = normIn?.g;
   if (!g) {
+    const profile = MIX_PROFILES[MIX_PROFILE] ?? MIX_PROFILES.default;
     let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
-    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
-    const ceil = 0.89; g = new Float32Array(N);
+    k = 10 ** (profile.lufs / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = profile.ceiling; g = new Float32Array(N);
     for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
     const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
     for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
