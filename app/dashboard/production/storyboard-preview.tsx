@@ -26,8 +26,20 @@ export function StoryboardPreview({shots}:{shots:StoryboardShot[]}){
   </div>;
 }
 
+export function Spinner({className=""}:{className?:string}){
+  return <div className={"animate-spin rounded-full border-2 border-border border-t-accent "+className}/>;
+}
+
+export function VideoPlaceholder({label}:{label:string}){
+  return <div className="flex aspect-[9/16] w-full max-w-[220px] flex-col items-center justify-center gap-3 rounded-lg border border-border bg-surface-2">
+    <Spinner className="h-8 w-8"/>
+    <p className="px-4 text-center text-sm text-text-dim">{label}</p>
+  </div>;
+}
+
 export function RenderProgress({progress, status}:{progress:number; status:string}){
-  return <div className="w-full space-y-2 text-center">
+  return <div className="w-full space-y-3 text-center">
+    <VideoPlaceholder label={"Video render ediliyor… %"+progress}/>
     <div className="flex items-center justify-center gap-2 text-sm text-text">
       <motion.span className="h-2 w-2 rounded-full bg-accent" animate={{opacity:[1,0.3,1]}} transition={{duration:1.2,repeat:Infinity}}/>
       Video render ediliyor…

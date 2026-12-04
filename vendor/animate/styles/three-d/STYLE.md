@@ -26,22 +26,49 @@ Starts a fresh offscreen 3D scene for this draw. Call this first, once, before a
 
 ### `light3D(mood = 'cool')`
 Adds a hemisphere + directional light pair. `mood`: `'cool'` (default, cyan-ish sky) | `'warm'`
-(amber sky) | `'neutral'` (white). Call once, after `scene3D()`.
+(amber sky) | `'neutral'` (white). Call once, after `scene3D()`. The directional (key) light casts
+real shadows — any mesh with `receiveShadow` (the default; see `add3D`) will show them, which is what
+makes a `'ground'` shape underneath an object read as grounded instead of floating.
 
-### `add3D(shape, o = {})`
-Adds one mesh to the current scene and returns it (keep the return value if you want to nudge it
-again later in the same call, e.g. to stack a second shape on top). Call it once per primitive —
-combine several calls to build a compound object (a cylinder + a cone makes a rocket; several boxes
-make a staircase).
+### `group3D(o = {})`
+Starts a group so several `add3D()` meshes move together as one compound object — e.g. a cone + a
+cylinder + a ring becomes a rocket you can spin/orbit as a whole instead of rotating three separate
+meshes in sync by hand. Pass the returned group as the third argument (`parent`) to every `add3D`
+call that belongs to it. `o.position`/`o.rotation`: same shape as `add3D`'s. Prefer this over many
+unrelated top-level `add3D` calls whenever a shot's subject is naturally more than one primitive —
+it's the main way to get genuinely detailed scenes out of a handful of basic shapes.
+```js
+const rocket = group3D({ position: [0, Math.sin(TT) * 0.3, 0], rotation: [0, TT * 0.4, 0] });
+add3D('cone', { position: [0, 1.1, 0], color: 0xe4e9ee }, rocket);
+add3D('cylinder', { position: [0, 0, 0], color: 0xe4e9ee, material: 'metal' }, rocket);
+add3D('ring', { position: [0, -0.7, 0], size: 0.7, color: 0xff8822, emissive: 0xff5500 }, rocket);
+```
 
-- `shape`: one of `'sphere' | 'cube' | 'cone' | 'ring' | 'cylinder' | 'pyramid' | 'diamond'`.
+### `add3D(shape, o = {}, parent)`
+Adds one mesh and returns it (keep the return value if you want to nudge it again later in the same
+call, e.g. to stack a second shape on top). Call it once per primitive — combine several calls (plumbed
+through one `group3D()` via `parent` when they belong together) to build a compound object.
+
+- `shape`: one of `'sphere' | 'cube' | 'cone' | 'ring' | 'cylinder' | 'pyramid' | 'diamond' | 'capsule' | 'ground'`.
+  `'ground'` is a large horizontal plane (a shadow-catching floor — see `light3D`); it auto-rotates flat,
+  so only set `o.position` (e.g. `[0, -1.1, 0]`) unless you deliberately want it tilted.
+- `parent`: omit to add straight to the scene, or pass a `group3D()` to move with that group.
 - `o.size`: uniform scale (number, default 1).
 - `o.position`: `[x, y, z]` (default `[0,0,0]`). The default camera sits at `z=5.4` looking at the
   origin, so roughly `-2..2` on each axis stays in frame.
 - `o.rotation`: `[x, y, z]` in radians. Make this a function of `TT`/`F` for spin/orbit, e.g.
   `[0, TT * 0.6, 0]`.
 - `o.color`: a hex number, e.g. `0x68daf0` (not a CSS string).
-- `o.material`: `'ceramic'` (default, matte) | `'metal'` (reflective) | `'glass'` (translucent).
+- `o.material`: `'ceramic'` (default, matte) | `'metal'` (reflective) | `'glass'` (real light
+  transmission/refraction — use sparingly, it's the most expensive material to render).
+- `o.emissive` / `o.emissiveIntensity`: a self-lit glow (hex color, default intensity `1.4`) for
+  screens, engine cores, circuitry or any part that should look lit from within rather than reflecting
+  the scene lights.
+
+Spend the extra primitives and the group/shadow/emissive options on making each shot a real, detailed
+composition (a labeled machine with moving parts, a grounded object with a contact shadow, a glowing
+core) rather than one bare shape floating in empty space — that's what separates this style from a
+placeholder render.
 
 ### `camera3D(pos, lookAt)`
 Moves the camera. `pos`: `[x,y,z]` (default `[0,0,5.4]`). `lookAt`: `[x,y,z]` (default `[0,0,0]`).
@@ -64,7 +91,10 @@ function shot1() {
   monoText('ORBITING CUBE', 90, 160, 54, '#fff');
   scene3D();
   light3D('cool');
-  add3D('cube', { position: [0, 0, 0], rotation: [TT * 0.4, TT * 0.6, 0], color: 0x68daf0, material: 'metal' });
+  add3D('ground', { position: [0, -1.1, 0], color: 0x0e1c2b });
+  const rig = group3D({ rotation: [0, TT * 0.6, 0] });
+  add3D('cube', { position: [0, 0, 0], rotation: [TT * 0.4, 0, 0], color: 0x68daf0, material: 'metal' }, rig);
+  add3D('ring', { position: [0, 0, 0], size: 1.3, color: 0xff8822, emissive: 0xff5500 }, rig);
   camera3D([Math.sin(TT * 0.4) * 5.4, 1.2, Math.cos(TT * 0.4) * 5.4]);
   draw3D();
 }
