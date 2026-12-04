@@ -167,7 +167,6 @@ async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
     g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
     osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
   }
-  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
   const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
 
   // ---- v3 transition SFX cues (whoosh/impact/click) for shot boundaries — built from the same
