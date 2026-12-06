@@ -3,17 +3,19 @@
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth/current-user";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
 import {
   testOpenRouter,
   testElevenLabs,
   testYouTube,
   testWebSearch,
+  testGoogleAiStudio,
 } from "@/lib/providers/connection-tests";
 
 const SETTINGS_PATH = "/dashboard/settings";
 
-const PROVIDER_NAMES = ["OPENROUTER", "ELEVENLABS", "YOUTUBE", "WEB_SEARCH"] as const;
+const PROVIDER_NAMES = ["OPENROUTER", "ELEVENLABS", "YOUTUBE", "WEB_SEARCH", "GOOGLE_AI_STUDIO"] as const;
 type ProviderName = (typeof PROVIDER_NAMES)[number];
 
 function assertProvider(value: FormDataEntryValue | null): ProviderName {
@@ -24,6 +26,7 @@ function assertProvider(value: FormDataEntryValue | null): ProviderName {
 }
 
 export async function saveProviderKeyAction(formData: FormData) {
+  await requireUser();
   const provider = assertProvider(formData.get("provider"));
   const apiKey = String(formData.get("apiKey") ?? "").trim();
 
@@ -52,6 +55,7 @@ export async function saveProviderKeyAction(formData: FormData) {
 }
 
 export async function saveElevenLabsOptionsAction(formData: FormData) {
+  await requireUser();
   const config = {
     voiceId: String(formData.get("voiceId") ?? ""),
     modelId: String(formData.get("modelId") ?? "eleven_turbo_v2_5"),
@@ -75,9 +79,11 @@ const TEST_FNS: Record<ProviderName, (apiKey: string) => Promise<{ success: bool
   ELEVENLABS: testElevenLabs,
   YOUTUBE: testYouTube,
   WEB_SEARCH: testWebSearch,
+  GOOGLE_AI_STUDIO: testGoogleAiStudio,
 };
 
 export async function testProviderConnectionAction(formData: FormData) {
+  await requireUser();
   const provider = assertProvider(formData.get("provider"));
   const record = await db.providerConfiguration.findUnique({ where: { provider } });
 
@@ -119,6 +125,7 @@ const AGENT_ROLES = [
 ] as const;
 
 export async function saveModelConfigAction(formData: FormData) {
+  await requireUser();
   const agentRoleRaw = String(formData.get("agentRole"));
   if (!AGENT_ROLES.includes(agentRoleRaw as (typeof AGENT_ROLES)[number])) {
     throw new Error("Geçersiz agent rolü");

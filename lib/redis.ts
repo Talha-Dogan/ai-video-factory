@@ -1,5 +1,5 @@
-import "dotenv/config";
 import IORedis from "ioredis";
+import { REDIS_URL } from "@/lib/queue/config";
 
 declare global {
    
@@ -8,7 +8,7 @@ declare global {
 
 export const redis =
   globalThis.__redis ??
-  new IORedis(process.env.REDIS_URL ?? "redis://localhost:6379", {
+  new IORedis(REDIS_URL, {
     maxRetriesPerRequest: null,
   });
 

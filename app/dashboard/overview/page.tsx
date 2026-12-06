@@ -1,140 +1,80 @@
-
-import Link from "next/link";
-import {
-  Activity,
-  ArrowRight,
-  ArrowUpRight,
-  ChartNoAxesCombined,
-  Film,
-  FolderOpen,
-  History,
-  Layers,
-} from "lucide-react";
+import { Activity } from "lucide-react";
 import { StudioComposer } from "@/components/dashboard/studio-composer";
-import { Projects } from "@/components/dashboard/projects";
-import { Badge } from "@/components/dashboard/ui";
-import { requireUser } from "@/lib/auth/current-user";
+import { StatCard } from "@/components/dashboard/stat-card";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { getOverviewStats } from "@/lib/queries/overview";
 import { db } from "@/lib/db";
-import { ACTIVE_PROJECT_STATUSES } from "@/lib/queries/overview";
-import { projectFields } from "@/lib/queries/projects";
 
-const providers = [
-  ["YOUTUBE", "YouTube"],
-  ["OPENROUTER", "OpenRouter"],
-  ["ELEVENLABS", "ElevenLabs"],
-  ["WEB_SEARCH", "Brave Search"],
-] as const;
+function formatCurrency(amount: number): string {
+  return `$${amount.toFixed(2)}`;
+}
 
-export default async function Overview() {
-  const { id: userId } = await requireUser();
-  const [rows, videos, active, jobs, configurations, logs, models] = await Promise.all([
-    db.project.findMany({
-      where: { userId },
-      orderBy: { updatedAt: "desc" },
-      take: 5,
-      select: projectFields,
-    }),
-    db.generatedVideo.count({ where: { project: { userId } } }),
-    db.project.count({ where: { userId, status: { in: ACTIVE_PROJECT_STATUSES } } }),
-    db.renderJob.groupBy({ by: ["status"], where: { project: { userId } }, _count: true }),
-    db.providerConfiguration.findMany({
-      select: { provider: true, isActive: true, lastTestStatus: true, lastTestedAt: true },
-    }),
-    db.activityLog.findMany({
-      where: { OR: [{ userId }, { project: { userId } }] },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      select: { id: true, message: true, createdAt: true, projectId: true },
-    }),
+function formatTimestamp(date: Date): string {
+  return new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle: "short" }).format(date);
+}
+
+export default async function OverviewPage() {
+  const [stats, models] = await Promise.all([
+    getOverviewStats(),
     db.modelConfiguration.findMany({
       where: { agentRole: { in: ["EDITORIAL", "TREND"] } },
       select: { agentRole: true, modelId: true },
     }),
   ]);
-
-  const count = (status: string) => jobs.find((job) => job.status === status)?._count ?? 0;
-  const done = count("COMPLETED");
-  const failed = count("FAILED");
-  const running = count("RUNNING");
-  const queued = count("QUEUED");
-  const total = done + failed;
-  const metrics = [
-    { icon: Film, title: "Üretilen video", value: videos, href: "/dashboard/library", note: "Tüm zamanlar" },
-    { icon: FolderOpen, title: "Aktif proje", value: active, href: "/dashboard/production", note: "Üretim ve onayda" },
-    { icon: Layers, title: "Render kuyruğu", value: queued + running, href: "/dashboard/renders", note: `${running} çalışan · ${queued} bekleyen` },
-    {
-      icon: ChartNoAxesCombined,
-      title: "Başarı oranı",
-      value: total ? (done / total).toLocaleString("tr", { style: "percent", maximumFractionDigits: 1 }) : "—",
-      href: "/dashboard/analytics",
-      note: total ? `${done} başarılı · ${failed} hatalı` : "Sonuçlanan iş yok",
-    },
-  ];
+  const model = models.find((item) => item.agentRole === "EDITORIAL")?.modelId
+    ?? models.find((item) => item.agentRole === "TREND")?.modelId
+    ?? null;
 
   return (
-    <div className="overview stack">
-      <StudioComposer model={models.find((item) => item.agentRole === "EDITORIAL")?.modelId ?? models.find((item) => item.agentRole === "TREND")?.modelId ?? null} />
+    <div className="space-y-6">
+      <StudioComposer model={model} />
+
       <details className="production-overview">
         <summary>Üretim özeti</summary>
-        <div className="stack">
-          <section className="metrics" aria-label="Üretim özeti">
-            {metrics.map(({ icon: Icon, title, value, href, note }) => (
-              <Link key={title} className="box metric" href={href}>
-                <span className="metric-top">
-                  <span className="metric-icon"><Icon /></span>
-                  <ArrowUpRight className="metric-arrow" />
-                </span>
-                <span className="metric-label">{title}</span>
-                <strong>{value}</strong>
-                <small>{note}</small>
-              </Link>
-            ))}
-          </section>
+        <div className="mt-4 space-y-8">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <StatCard label="Keşfedilen trend (toplam)" value={stats.totalTrendCandidates} />
+            <StatCard label="Bugünün 5 trendi" value={stats.todaysTrendCandidates} />
+            <StatCard label="Seçim bekleyen konu" value={stats.trendsAwaitingSelection} />
+            <StatCard label="Aktif video projesi" value={stats.activeProjects} />
+            <StatCard label="Üretilen senaryo" value={stats.scriptsGenerated} />
+            <StatCard label="Üretilen seslendirme" value={stats.voiceoversGenerated} />
+            <StatCard label="Render edilen sahne" value={stats.scenesRendering} />
+            <StatCard label="Aktif render işi" value={stats.activeRenderJobs} />
+            <StatCard label="Tamamlanan video" value={stats.completedVideos} />
+            <StatCard label="Başarısız görev" value={stats.failedProjects} />
+            <StatCard label="Günlük AI kullanımı" value={formatCurrency(stats.dailyUsageCost)} />
+            <StatCard
+              label="Tahmini / Gerçek üretim maliyeti"
+              value={`${formatCurrency(stats.estimatedActiveCost)} / ${formatCurrency(stats.actualTotalCost)}`}
+            />
+          </div>
 
-          <div className="overview-columns">
-            <div className="stack">
-              <Projects rows={rows} />
-              <section className="box" aria-labelledby="activity-heading">
-                <div className="overview-section-heading line">
-                  <h2 id="activity-heading">Son işlemler</h2>
-                  <Link className="link" href="/dashboard/logs">Tümünü gör <ArrowRight /></Link>
-                </div>
-                {logs.length === 0 && <p className="row sub">Henüz işlem yok.</p>}
-                {logs.map((log) => (
-                  <Link
-                    className="row"
-                    key={log.id}
-                    href={log.projectId ? `/dashboard/production?project=${log.projectId}` : "/dashboard/logs"}
-                  >
-                    <History className="tint" />
+          <div>
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-dim">Canlı iş akışı</h2>
+            {stats.recentActivity.length === 0 ? (
+              <EmptyState
+                icon={Activity}
+                title="Henüz bir aktivite yok"
+                description="Bir trend taraması başlattığınızda veya bir agent çalıştığında burada gerçek zamanlı kayıtlar görünecek."
+              />
+            ) : (
+              <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+                {stats.recentActivity.map((entry) => (
+                  <li key={entry.id} className="flex items-center justify-between px-4 py-3 text-sm transition-colors hover:bg-surface-2">
                     <div>
-                      <span className="two">{log.message}</span>
-                      <small>{log.createdAt.toLocaleString("tr")}</small>
+                      <span className="text-text">{entry.message}</span>
+                      {entry.project && (
+                        <span className="ml-2 text-text-dim">· {entry.project.title}</span>
+                      )}
                     </div>
-                  </Link>
+                    <span className="shrink-0 text-xs text-text-dim">
+                      {formatTimestamp(entry.createdAt)}
+                    </span>
+                  </li>
                 ))}
-              </section>
-            </div>
-
-            <section className="box overview-system" aria-labelledby="system-heading">
-              <div className="overview-section-heading line">
-                <h2 id="system-heading">Sistem durumu</h2>
-                <Activity className="tint" />
-              </div>
-              <p className="sub">Son bağlantı testleri</p>
-              {providers.map(([key, label]) => {
-                const provider = configurations.find((item) => item.provider === key);
-                return (
-                  <Link className="row" key={key} href={`/dashboard/settings#${key}`}>
-                    <div className="grow">
-                      {label}
-                      {provider?.lastTestedAt && <small>{provider.lastTestedAt.toLocaleString("tr")}</small>}
-                    </div>
-                    <Badge value={provider?.isActive ? provider.lastTestStatus : "OFF"} />
-                  </Link>
-                );
-              })}
-            </section>
+              </ul>
+            )}
           </div>
         </div>
       </details>

@@ -14,7 +14,7 @@ export type Source = {
 };
 
 export async function request(url: URL | string, init: RequestInit = {}) {
-  const response = await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(25000) });
+  const response = await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(55000) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }

@@ -8,14 +8,16 @@ export function CandidateActions({ id, status, projectTitle, projectId }: {
   id: string; status: string; projectTitle?: string; projectId?: string;
 }) {
   const [error, submit, pending] = useActionState(changeCandidate.bind(null, id), "");
-  const style = "rounded border border-border px-3 py-2 disabled:opacity-50";
-  if(projectTitle)return <Link className="btn primary" title={projectTitle} href={"/dashboard/production?project="+projectId}>Seçildi · Projeyi aç →</Link>;
+  const style = "rounded-md border border-border px-3 py-1.5 text-sm transition-colors hover:border-border-strong hover:bg-surface-2 disabled:opacity-50 disabled:hover:bg-transparent";
+  if (projectTitle) return <p role="status" className="rounded-md border border-accent/40 bg-accent/10 p-3 text-sm text-text">
+    Konu seçildi. Oluşturulan proje: <strong>{projectTitle}</strong>. <Link className="text-accent hover:underline" href={"/dashboard/production?project="+projectId}>Konsept üret / Projeyi aç</Link>
+  </p>;
   return <div>
-    <form action={submit} className="flex flex-wrap gap-2 text-sm">
-      <button className="accept" disabled={pending || status === "SELECTED"} name="intent" value="select">Konuyu seç</button>
-      <button className="bad" disabled={pending || status === "REJECTED"} name="intent" value="reject">Reddet</button>
-      <button className={style} disabled={pending || status === "SAVED"} name="intent" value="save">{status==="SAVED"?"Kaydedildi":"Kaydet"}</button>
+    <form action={submit} className="flex flex-wrap gap-2">
+      <button className={style} disabled={pending || status === "SELECTED"} name="intent" value="select">Konuyu seç</button>
+      <button className={style} disabled={pending || status === "REJECTED"} name="intent" value="reject">Reddet</button>
+      <button className={style} disabled={pending || status === "SAVED"} name="intent" value="save">Kaydet</button>
     </form>
-    <p role="status">{pending ? "Kaydediliyor…" : error}</p>
+    {(pending || error) && <p role="status" className="mt-1.5 text-xs text-text-dim">{pending ? "Kaydediliyor…" : error}</p>}
   </div>;
 }

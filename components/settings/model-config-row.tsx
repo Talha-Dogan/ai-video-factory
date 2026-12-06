@@ -27,7 +27,7 @@ export function ModelConfigRow({
       />
       <button
         type="submit"
-        className="rounded-md border border-border px-2.5 py-1.5 text-xs text-text-dim hover:bg-surface-2 hover:text-text"
+        className="rounded-md border border-border px-2.5 py-1.5 text-xs text-text-dim transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
       >
         Kaydet
       </button>

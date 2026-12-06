@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { setupAction } from "@/lib/auth/actions";
+import Aurora from "@/components/react-bits/Aurora";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,18 @@ export default async function SetupPage({
   const { error } = await searchParams;
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <main className="relative flex flex-1 items-center justify-center overflow-hidden p-6">
+      <div className="absolute inset-0 -z-10">
+        <Aurora
+          colorStops={["#d99a4e", "#5fa86b", "#d99a4e"]}
+          amplitude={1}
+          blend={0.5}
+          glow={0.5}
+          brightness={0.6}
+          opacity={0.4}
+          intro={false}
+        />
+      </div>
       <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-8">
         <h1 className="text-lg font-semibold text-text">AI Video Factory</h1>
         <p className="mt-1 text-sm text-text-dim">

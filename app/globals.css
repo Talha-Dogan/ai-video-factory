@@ -33,6 +33,36 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF;
 }
 
+@font-face {
+  font-family: "Geist";
+  src: url("../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("../node_modules/next/dist/next-devtools/server/font/geist-latin-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../node_modules/next/dist/next-devtools/server/font/geist-mono-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../node_modules/next/dist/next-devtools/server/font/geist-mono-latin-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF;
+}
+
 :root {
   --font-geist-sans: "Geist", sans-serif;
   --font-geist-mono: "Geist Mono", monospace;
@@ -40,6 +70,7 @@
   --color-surface: #141416;
   --color-surface-2: #1b1b1e;
   --color-border: #2a2a2e;
+  --color-border-strong: #3a3a40;
   --color-text: #f2f1ed;
   --color-text-dim: #9d9ca3;
   --color-accent: #d99a4e;
@@ -54,6 +85,7 @@
   --color-surface: var(--color-surface);
   --color-surface-2: var(--color-surface-2);
   --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
   --color-text: var(--color-text);
   --color-text-dim: var(--color-text-dim);
   --color-accent: var(--color-accent);

@@ -14,23 +14,25 @@ import { StudioAssistant } from "./studio-assistant";
 import { creationModes, sampleCreditBalance, sampleVideoCost, studioHome } from "./studio-data";
 import { Modal } from "./ui";
 
+function navItem(href: string, label: string) {
+  const item = NAV_ITEMS.find((candidate) => candidate.href === href);
+  return item ? { ...item, label } : undefined;
+}
 const primaryLinks = [
-  { ...NAV_ITEMS[0], label: "Ana Sayfa" },
-  { ...NAV_ITEMS[2], label: "Videolarım" },
-  { ...NAV_ITEMS[8], label: "Düzenle" },
-  { ...NAV_ITEMS[1], label: "İçerik / Yayın" },
-  { ...NAV_ITEMS[10], label: "Kütüphane" },
-];
+  navItem("/dashboard/overview", "Ana Sayfa"),
+  navItem("/dashboard/production", "Videolarım"),
+  navItem("/dashboard/trends", "İçerik / Yayın"),
+  navItem("/dashboard/library", "Kütüphane"),
+].filter((item): item is NonNullable<typeof item> => !!item);
 const searchLinks = [
   ...primaryLinks,
   ...creationModes,
   ...NAV_ITEMS.filter((item) => !primaryLinks.some(({ href }) => href === item.href)),
 ];
 const searchKeywords: Record<string, string> = {
-  "/dashboard/editor": "altyazı montaj kırp",
-  "/dashboard/production": "proje taslak",
+  "/dashboard/production": "proje taslak montaj render mp4 çıktı",
   "/dashboard/trends": "trend içerik yayın",
-  "/dashboard/renders": "mp4 çıktı",
+  "/dashboard/library": "kütüphane video",
 };
 const wideScreen = "(min-width: 1280px)";
 type Dialog = "menu" | "search" | "credit" | "alerts" | "account" | "language";

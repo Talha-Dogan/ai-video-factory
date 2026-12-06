@@ -64,3 +64,37 @@ AES-256-GCM ile şifrelenmiş olarak saklanır ve arayüzde maskelenmiş göster
 - `lib/db.ts`, `lib/redis.ts`, `lib/queue/pipeline.ts` altyapı singleton'larıdır;
   `workers/pipeline-worker.ts` ayrı bir process olarak çalışır ve gelecek
   milestone'larda her pipeline aşaması için gerçek işlemciler buraya eklenecektir.
+
+## Production: Netlify + Neon + GitHub Actions + Cloudflare R2
+
+Production mimarisi, Next.js panelini Netlify'da; PostgreSQL'i Neon'da; Remotion
+render işlerini GitHub Actions'da; MP3/MP4 dosyalarını Cloudflare R2'de çalıştırır.
+Bu kurulum sürekli çalışan ücretli worker veya Redis gerektirmez.
+
+1. Cloudflare R2'de private bir bucket ve Object Read & Write yetkili API token oluşturun.
+2. Neon'da ücretsiz bir PostgreSQL projesi oluşturup pooled connection string'i kopyalayın.
+3. GitHub repository Actions secrets ekranına `DATABASE_URL`, `SECRETS_ENCRYPTION_KEY`
+   ve aşağıdaki R2 değerlerini ekleyin.
+4. Netlify'da repository'yi içe aktarın. `netlify.toml` build ve migration ayarlarını otomatik uygular.
+5. Netlify Production environment'a aşağıdaki değişkenleri ekleyin:
+
+```text
+DATABASE_URL=<Neon pooled connection URL>
+SESSION_SECRET=<64 karakter hex>
+SECRETS_ENCRYPTION_KEY=<worker ile aynı 64 karakter hex>
+DAILY_BUDGET_USD=20
+R2_ACCOUNT_ID=<Cloudflare account id>
+R2_ACCESS_KEY_ID=<R2 access key>
+R2_SECRET_ACCESS_KEY=<R2 secret>
+R2_BUCKET=<bucket adı>
+R2_PREFIX=production-media
+```
+
+6. Netlify production deploy'unu tetikleyin. İlk açılışta `/setup` ile yönetici
+   hesabını oluşturun ve paneldeki API Ayarları ekranından sağlayıcı anahtarlarını girin.
+
+Video render işleri PostgreSQL'de kalıcı olarak sıraya alınır. `.github/workflows/render-videos.yml`
+en geç beş dakika içinde kuyruğu alır; Actions ekranından manuel de başlatılabilir.
+
+Yerel geliştirmede R2 değişkenleri boş bırakılırsa medya dosyaları eskisi gibi
+`.production-media` altında saklanır.

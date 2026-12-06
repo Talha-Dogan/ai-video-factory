@@ -1,17 +1,45 @@
 "use server";
-import {styleIds} from "@/lib/production/styles";
 import {revalidatePath} from "next/cache";
+import {redirect} from "next/navigation";
 import {db} from "@/lib/db";
 import {requireUser} from "@/lib/auth/current-user";
 import {planStoryboard,createPlans} from "@/lib/production/storyboard";
 import {produceContent} from "@/lib/production/content";
 import {produceVoice} from "@/lib/production/voice";
-import {sceneSpec} from "@/lib/production/scene-spec";
-import {timeline} from "@/lib/production/timeline";
-import {agent,budgetCheck} from "@/lib/production/agent";
+import {buildAnimateSnapshot,animateEngineOptions} from "@/lib/production/animate-snapshot";
+import {AVAILABLE_ANIMATE_STYLES} from "@/lib/production/animate-styles";
+import {budgetCheck} from "@/lib/production/agent";
 import {z} from "zod";
 import type {ProjectStatus} from "@/generated/prisma/client";
 
+export async function createProjectAction(_previous:string,form:FormData){
+  const user=await requireUser();
+  const parsed=z.string().trim().min(3).max(200).safeParse(form.get("topic"));
+  if(!parsed.success)return "Konuyu en az 3 karakterle yazın.";
+  const topic=parsed.data;
+  const engineOptions=animateEngineOptions.parse({
+    style:form.get("style")||undefined,
+    automaticStyle:form.get("automaticStyle")==="true",
+    music:form.get("music")==="true",
+    captions:form.get("captions")==="true",
+    videoCategory:form.get("videoCategory")||undefined,
+  });
+  let projectId:string|undefined;
+  try{
+    await budgetCheck();
+    const project=await db.project.create({data:{userId:user.id,title:topic,topic,status:"RESEARCHING",engine:"ANIMATE",engineOptions}});
+    projectId=project.id;
+    await db.activityLog.create({data:{userId:user.id,projectId,message:"Konu elle girildi: "+topic}});
+    await produceContent(projectId,30);
+  }catch(error){
+    const msg=error instanceof Error?error.message.slice(0,350):"İşlem tamamlanamadı.";
+    if(!projectId)return msg;
+    await db.project.update({where:{id:projectId},data:{status:"QUEUED"}});
+    await db.activityLog.create({data:{projectId,level:"ERROR",message:msg}});
+  }
+  revalidatePath("/dashboard/production");revalidatePath("/dashboard/overview");
+  redirect("/dashboard/production?project="+projectId);
+}
 export async function productionAction(id:string,_previous:string,form:FormData){
   const user=await requireUser();
   const project=await db.project.findFirstOrThrow({where:{id,userId:user.id}});
@@ -34,7 +62,8 @@ export async function productionAction(id:string,_previous:string,form:FormData)
       const narration=z.string().trim().min(10).max(4000).parse(form.get("narration"));
       if(project.status!=="SCRIPT_REVIEW")throw new Error("Senaryo inceleme aşamasında değil.");
       const baseline=await db.script.findFirstOrThrow({where:{projectId:id},orderBy:{createdAt:"desc"},include:{videoConcept:true,versions:{orderBy:{versionNumber:"desc"},take:1}}});
-      const updatedBoard=baseline.versions[0].narrationText===narration?null:await planStoryboard(id,narration,baseline.videoConcept);
+      const category=animateEngineOptions.parse(project.engineOptions ?? {}).videoCategory;
+      const updatedBoard=baseline.versions[0].narrationText===narration?null:await planStoryboard(id,narration,baseline.videoConcept,category);
       await db.$transaction(async tx=>{
         const row=await tx.project.updateMany({where:{id,userId:user.id,status:"SCRIPT_REVIEW"},data:{status:"VOICE_GENERATING"}});
         if(!row.count)throw new Error("Senaryo zaten işlendi.");
@@ -49,31 +78,26 @@ export async function productionAction(id:string,_previous:string,form:FormData)
       if(project.status==="AUDIO_ANALYZING" && Date.now()-project.updatedAt.getTime()>5*60000)allowed.push("AUDIO_ANALYZING");
       await claim(allowed,"AUDIO_ANALYZING");await produceVoice(id,intent==="recording");
     }else if(intent==="render"){
-      const input={...await timeline(id),style:z.enum(styleIds).parse(form.get("style")??"ocean")};
+      const input=await buildAnimateSnapshot(id);
       await db.$transaction(async tx=>{
         const changed=await tx.project.updateMany({where:{id,userId:user.id,updatedAt:project.updatedAt,status:{in:["REVIEW_REQUIRED","COMPLETED"]}},data:{status:"RENDERING"}});
         if(!changed.count)throw new Error("Proje değişti. Sayfayı yenileyin.");
-        await tx.renderJob.create({data:{projectId:id,outputFormat:input}});
+        await tx.renderJob.create({data:{projectId:id,engine:"ANIMATE",outputFormat:input}});
         await tx.activityLog.create({data:{projectId:id,message:"MP4 işi render kuyruğuna eklendi."}});
       });
-    }else if(intent==="edit" || intent==="regenerate"){
-      await claim(["REVIEW_REQUIRED","COMPLETED"],"TIMELINE_BUILDING");
-      const t=await timeline(id),index=t.scenes.findIndex(s=>s.id===form.get("scene"));
-      if(index<0)throw new Error("Sahne bulunamadı.");
-      const scene=t.scenes[index],next=t.scenes[index+1];
-      if(intent==="regenerate"){
-        const output=await agent(id,"SCENE_PLANNING","Return a single JSON SceneSpec with objects (1-8 sphere,cube,ring,cone), layout (orbit,sequence,layers), movement (orbit,push,pan), material (ceramic,metal,glass) and lighting (cool,warm,neutral). Match the shot purpose.",scene,sceneSpec);
-        await db.scene.update({where:{id:scene.id},data:{objects:output.value.objects,camera:output.value,template:output.value.layout}});
-      }else{
-        const end=next?z.coerce.number().int().min(scene.start+1).max(next.end-1).parse(form.get("end")):scene.end;
-        await db.$transaction(async tx=>{
-          await tx.scene.update({where:{id:scene.id},data:{endFrame:end}});
-          if(next)await tx.scene.update({where:{id:next.id},data:{startFrame:end}});
-          for(const c of t.captions){const raw=form.get("caption-"+c.id);if(raw!==null)await tx.captionSegment.update({where:{id:c.id},data:{text:z.string().trim().min(1).max(500).parse(raw)}});}
-        });
-      }
-      await db.project.update({where:{id},data:{status:"REVIEW_REQUIRED"}});
-      await db.activityLog.create({data:{projectId:id,message:"Sahne güncellendi: "+scene.title}});
+    }else if(intent==="restyle"){
+      const styleRaw=form.get("style");
+      if(typeof styleRaw!=="string" || !AVAILABLE_ANIMATE_STYLES.includes(styleRaw as typeof AVAILABLE_ANIMATE_STYLES[number]))throw new Error("Geçersiz stil.");
+      const style=styleRaw as typeof AVAILABLE_ANIMATE_STYLES[number];
+      const options=animateEngineOptions.parse({...animateEngineOptions.parse(project.engineOptions ?? {}),automaticStyle:false,style});
+      const changed=await db.project.updateMany({where:{id,userId:user.id,updatedAt:project.updatedAt,status:{in:["REVIEW_REQUIRED","COMPLETED"]}},data:{status:"RENDERING",engineOptions:options}});
+      if(!changed.count)throw new Error("Proje değişti. Sayfayı yenileyin.");
+      claimed="RENDERING";
+      const input=await buildAnimateSnapshot(id);
+      await db.$transaction([
+        db.renderJob.create({data:{projectId:id,engine:"ANIMATE",outputFormat:input}}),
+        db.activityLog.create({data:{projectId:id,message:"Stil değiştirildi: "+style+". MP4 işi render kuyruğuna eklendi."}}),
+      ]);
     }else throw new Error("Geçersiz işlem.");
   }catch(error){
     if(claimed)await db.project.updateMany({where:{id,status:claimed},data:{status:claimed==="RESEARCHING"?(intent==="rewrite"?project.status:"QUEUED"):claimed==="AUDIO_ANALYZING"?"VOICE_GENERATING":project.status}});
@@ -81,6 +105,6 @@ export async function productionAction(id:string,_previous:string,form:FormData)
     await db.activityLog.create({data:{projectId:id,level:"ERROR",message:msg}});
     return msg;
   }
-  for(const path of ["production","overview","concepts","research","scripts","voice","scenes","editor","renders","library","logs"])revalidatePath("/dashboard/"+path);
+  for(const path of ["production","overview","library","logs"])revalidatePath("/dashboard/"+path);
   return "Kaydedildi.";
 }

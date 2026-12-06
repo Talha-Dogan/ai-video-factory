@@ -1,12 +1,11 @@
-import {getOverviewStats} from "@/lib/queries/overview";
 import { BarChart3 } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { Panel } from "@/components/dashboard/panel";
 import { db } from "@/lib/db";
 
 export default async function AnalyticsPage() {
-  const stats=await getOverviewStats();
   const day = new Date();
   day.setUTCHours(0,0,0,0);
   const month = new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth(),1));
@@ -31,7 +30,6 @@ export default async function AnalyticsPage() {
         <StatCard label="Bu ay (UTC)" value={`$${Number(thisMonth._sum.costUsd??0).toFixed(4)}`} />
       </div>
 
-      <section className="box mb-6"><h2>Üretim özeti</h2>{Object.entries({"Keşfedilen konular":stats.totalTrendCandidates,"Bugün keşfedilen":stats.todaysTrendCandidates,"Seçim bekleyen":stats.trendsAwaitingSelection,"Senaryo":stats.scriptsGenerated,"Seslendirme":stats.voiceoversGenerated,"İşlenen sahne":stats.scenesRendering,"Çalışan render":stats.activeRenderJobs,"Başarısız proje":stats.failedProjects,"Aktif tahmin (USD)":stats.estimatedActiveCost,"Gerçek toplam (USD)":stats.actualTotalCost}).map(([k,n])=><div className="row" key={k}><span className="grow">{k}</span><b>{n.toLocaleString("tr")}</b></div>)}<small>Genel Bakış başarı oranı tüm zamanlardaki başarılı render sayısının başarılı ve hatalı render toplamına oranıdır. İptaller hariçtir.</small></section>
       {usageByProvider.length === 0 ? (
         <EmptyState
           icon={BarChart3}
@@ -40,14 +38,24 @@ export default async function AnalyticsPage() {
         />
       ) : (
         <ul className="space-y-3">
-          {usageByProvider.map((row) => (
-            <li key={row.provider} className="rounded-lg border border-border bg-surface p-4">
-              <p className="text-sm font-medium text-text">{row.provider}</p>
-              <p className="mt-1 text-xs text-text-dim">
-                ${Number(row._sum.costUsd ?? 0).toFixed(4)} · {row._sum.inputTokens??0} giriş / {row._sum.outputTokens??0} çıkış tokenı · {row._sum.characters??0} karakter
-              </p>
-            </li>
-          ))}
+          {usageByProvider.map((row) => {
+            const cost = Number(row._sum.costUsd ?? 0);
+            const share = totalCost > 0 ? Math.round((cost / totalCost) * 100) : 0;
+            return (
+              <Panel as="li" key={row.provider}>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium text-text">{row.provider}</p>
+                  <p className="text-sm font-medium text-text">${cost.toFixed(4)}</p>
+                </div>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${share}%` }} />
+                </div>
+                <p className="mt-2 text-xs text-text-dim">
+                  {row._sum.inputTokens??0} giriş / {row._sum.outputTokens??0} çıkış tokenı · {row._sum.characters??0} karakter · %{share} pay
+                </p>
+              </Panel>
+            );
+          })}
         </ul>
       )}
     </div>

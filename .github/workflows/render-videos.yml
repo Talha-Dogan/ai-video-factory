@@ -1,0 +1,52 @@
+name: Render queued videos
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [render-video]
+  schedule:
+    - cron: "*/5 * * * *"
+
+concurrency:
+  group: video-renderer
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SECRETS_ENCRYPTION_KEY: ${{ secrets.SECRETS_ENCRYPTION_KEY }}
+      DAILY_BUDGET_USD: ${{ vars.DAILY_BUDGET_USD || '20' }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_PREFIX: production-media
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      # Builds the Animate engine's render sandbox (lib/production/animate-sandbox.ts shells out to
+      # `docker run animate-sandbox:7e5eb56`) — cached via the GitHub Actions cache so this 5-minute
+      # cron doesn't rebuild ffmpeg/Playwright from scratch every run, only on real Dockerfile/vendor changes.
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/animate-sandbox/Dockerfile
+          tags: animate-sandbox:7e5eb56
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - run: npm run worker:once
+
