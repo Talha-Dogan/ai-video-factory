@@ -1,0 +1,1 @@
+export default function Loading(){return <div role="status" className="stack">Stüdyo yükleniyor…<div className="metrics">{[1,2,3,4].map(i=><div key={i} className="box skeleton"/>)}</div><div className="box skeleton" style={{height:310}}/></div>}

@@ -1,0 +1,1 @@
+export const projectFields={id:true,title:true,status:true,updatedAt:true,trendCandidate:{select:{sourceUrls:true}},videoConcepts:{orderBy:{createdAt:"desc"},take:1,select:{approxDurationSec:true}},renderJobs:{orderBy:{queuedAt:"desc"},take:1,select:{progress:true,status:true}}} as const;

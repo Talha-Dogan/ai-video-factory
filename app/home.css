@@ -1,0 +1,43 @@
+.landing{--paper:#eef2ea;--card:#f8f9f4;--ink:#1e1438;--purple:#422b79;--mint:#8dc996;--green:#7dc67b;--clip:#56a252;--brown:#874d47;--line:#c7cdc1;background:var(--paper);color:var(--ink);font:16px/1.5 Geist,"Segoe UI",sans-serif;min-height:100vh}
+.landing *{box-sizing:border-box}
+.landing .wrap{width:min(100% - clamp(40px,8vw,128px),1280px);margin-inline:auto}
+.landing h1,.landing h2,.landing h3,.landing p,.landing figure,.landing ol{margin:0}
+.landing h1,.landing h2,.landing h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.047em;line-height:1.03;text-wrap:balance}
+.landing h2{font-size:clamp(2.4rem,4.6vw,4rem)}
+.landing a,.landing button,.landing summary{touch-action:manipulation}
+.landing :focus-visible{outline:3px solid #a96116;outline-offset:3px}
+.landing a,.landing button{cursor:pointer}
+.landing [id]{scroll-margin-top:95px}
+.landing .skip{position:absolute;left:1rem;top:-5rem;background:white;padding:.7rem;z-index:4}.landing .skip:focus{top:0}
+.landing header{position:sticky;top:0;background:var(--paper);z-index:3;border-bottom:1px solid var(--line)}
+.landing .topbar,.landing .foot,.landing .closing,.landing .studioHead{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.landing .topbar{min-height:76px}.landing .brand,.landing .topbar nav,.landing .login,.landing .action,.landing .switcher,.landing .switcher button,.landing figcaption,.landing .filmFace button,.landing .tools button,.landing .flow a{display:inline-flex;align-items:center;gap:.55rem}
+.landing .brand{font-weight:720;letter-spacing:-.06em;font-size:21px;white-space:nowrap}
+.landing .topbar nav{gap:clamp(15px,2vw,34px);font-size:14px}
+.landing .topbar a:hover,.landing .flow a:hover{text-decoration:underline;text-underline-offset:4px}
+.landing .login,.landing .action{border-radius:50px;min-height:44px;padding:.68rem 1.25rem;font-size:14px;font-weight:650}
+.landing .login{border:1px solid var(--ink)}.landing .action{color:white;background:var(--purple)}
+.landing .mobileNav{display:none}
+.landing .hero{display:grid;grid-template-columns:1.22fr 1fr;gap:clamp(30px,7vw,110px);align-items:center;padding:clamp(38px,5vw,76px) 0}
+.landing .heroCopy{min-width:0}.landing h1{font-size:clamp(3.3rem,6.5vw,6rem);line-height:.99;max-width:11em}.landing h1 em{color:var(--purple)}
+.landing .heroCopy>p{max-width:48ch;color:#46464b;font-size:clamp(16px,1.4vw,19px);margin:22px 0 28px}
+.landing .startPanel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;max-width:580px}
+.landing .switcher{width:100%;border-radius:12px;padding:4px;gap:3px;background:#e4e9df}.landing .switcher button{flex:1;justify-content:center;min-height:44px;padding:5px;font-size:14px;line-height:1.2;border-radius:9px;font-weight:610}
+.landing .switcher button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px #17202026;color:var(--purple)}
+.landing .entry{min-height:146px;padding:12px 7px 4px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px}
+.landing textarea{width:100%;background:transparent;resize:vertical;min-height:65px;padding:3px;font:inherit}.landing textarea::placeholder{color:#585b57}
+.landing .filmCard{width:min(100%,325px);justify-self:center}.landing .filmFrame{aspect-ratio:9/16;border:6px solid var(--purple);border-radius:23px;overflow:hidden;background:#d8dfd0 center/cover}.landing .filmFrame video,.landing .filmFace{height:100%;width:100%}.landing .filmFrame video{background:#151022;object-fit:contain}
+.landing .filmFace{padding:17px;display:flex;align-items:flex-start;flex-direction:column;justify-content:space-between;background:linear-gradient(0deg,#10131be6,transparent 50%);color:white}
+.landing .filmTag,.landing .studioHead>span{border-radius:30px;padding:5px 11px;font-size:12px;background:var(--card);color:var(--ink);font-weight:650}
+.landing .filmFace h2{font-size:clamp(31px,3vw,43px);margin-bottom:13px}.landing .filmFace button{border-radius:24px;background:white;color:var(--purple);padding:10px 15px;min-height:44px;font-weight:650}
+.landing figcaption{font-size:13px;font-weight:700;margin-top:11px}.landing .filmCard>p{font-size:13px;color:#51524d}
+.landing .flow,.landing .faq{padding:clamp(44px,6vw,85px) 0;border-top:1px solid var(--line)}.landing .flow>p,.landing .studioHead p{margin-top:9px}
+.landing .flow ol{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;padding:0;list-style:none;margin-top:30px}.landing .flow li{border-top:1px solid var(--line);padding-top:13px}.landing .flow li>span{color:#52664d;font:italic 23px Georgia,serif}.landing .flow h3{font-size:31px;margin:14px 0 8px}.landing .flow li p,.landing .faq p{color:#494851}.landing .flow a{min-height:44px;color:var(--purple);font-weight:650}
+.landing .studio{padding:clamp(18px,3.7vw,52px);background:var(--purple);color:white;border-radius:26px;margin-bottom:clamp(44px,6vw,86px)}.landing .studioHead>span{white-space:nowrap;background:#d8eacf}.landing .desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,22%);gap:20px;margin-top:28px}
+.landing .stage{height:clamp(240px,28vw,340px);display:grid;place-items:center;background:var(--ink);border-radius:14px;padding:16px}.landing .crop{position:relative;max-width:100%;overflow:hidden;border-radius:7px}.landing .photo{position:absolute;inset:0;background-position:center;background-size:cover}.landing .crop>span{position:absolute;bottom:10%;left:5%;right:5%;text-align:center;color:white;background:#241e29;font-size:13px;padding:4px}
+.landing .tools,.landing .tools fieldset{display:grid;gap:8px;align-content:start}.landing .tools legend{margin-bottom:8px}.landing .tools button{border:1px solid #ad9ccb;min-height:44px;border-radius:10px;padding:8px 12px}.landing .tools button[aria-pressed=true]{background:var(--mint);color:var(--ink)}.landing .tools label{padding:10px 0}.landing .timeline label{display:flex;justify-content:space-between}.landing .timeline input{width:100%;height:28px;accent-color:var(--green)}.landing .lanes{position:relative;display:grid;gap:4px;overflow:hidden}.landing .lanes div{border-radius:5px;background:#315b39;padding:4px 9px;font-size:13px}.landing .lanes div+div{background:var(--mint);color:var(--ink)}.landing .lanes i{position:absolute;inset-block:0;border-left:2px solid white}
+.landing .faq{display:grid;grid-template-columns:1fr 1.5fr;gap:35px}.landing details{border-bottom:1px solid var(--line)}.landing summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;padding:16px 0;font-weight:600;list-style:none}.landing summary:after{content:"+";font-size:22px}.landing details[open] summary:after{content:"−"}.landing details p{padding:0 22px 18px 0}
+.landing footer{background:var(--ink);color:white}.landing .closing{padding:55px 0}.landing .closing .action{background:var(--green);color:var(--ink)}.landing .foot{padding:22px 0;border-top:1px solid #655e76}.landing .foot p,.landing .foot>a:last-child{font-size:14px}
+@media(max-width:840px){.landing .topbar>nav,.landing .topbar>.login{display:none}.landing .mobileNav{display:block}.landing .mobileNav>button{display:grid;place-items:center;width:44px;height:44px}.landing .mobileNav nav{position:absolute;right:0;left:0;top:100%;display:grid;gap:0;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line)}.landing .mobileNav a{padding:12px}.landing .topbar{min-height:64px}.landing .hero{gap:28px}.landing h1{font-size:clamp(43px,6.4vw,65px)}}
+@media(max-width:700px){.landing .hero,.landing .faq,.landing .flow ol,.landing .desk{grid-template-columns:1fr}.landing .hero{padding-top:34px;gap:32px}.landing .filmCard{width:min(100%,310px)}.landing .switcher button{font-size:13px}.landing .switcher svg{flex-shrink:0;width:15px}.landing .studioHead,.landing .closing,.landing .foot{flex-wrap:wrap}.landing .studioHead{align-items:flex-start}.landing .tools fieldset{display:flex;flex-wrap:wrap}.landing .entry{min-height:154px}.landing .faq{gap:12px}.landing .foot p{flex-basis:100%;order:1}.landing .stage{height:245px}}
+@media(prefers-reduced-motion:no-preference){.landing .action svg{transition:transform .18s}.landing .action:hover svg{transform:translateX(3px)}}

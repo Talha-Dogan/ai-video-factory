@@ -7,7 +7,7 @@ function startOfToday(): Date {
   return d;
 }
 
-const ACTIVE_PROJECT_STATUSES: ProjectStatus[] = [
+export const ACTIVE_PROJECT_STATUSES: ProjectStatus[] = [
   "QUEUED",
   "TREND_SCANNING",
   "TREND_ANALYSIS",
