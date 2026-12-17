@@ -32,7 +32,14 @@ const sectionLabel = "text-xs font-semibold uppercase tracking-wide text-text-di
 
 export default async function ProductionPage({searchParams}:{searchParams:Promise<{project?:string;mode?:string}>}){
   const user=await requireUser(),{project,mode}=await searchParams;
-  const projects=await db.project.findMany({where:{userId:user.id},orderBy:{createdAt:"desc"},select:{id:true,title:true}});
+  const projects=await db.project.findMany({
+    where:{userId:user.id}, orderBy:{createdAt:"desc"},
+    select:{
+      id:true, title:true, status:true,
+      generatedVideos:{orderBy:{createdAt:"desc"},take:1,select:{id:true,durationSec:true}},
+      videoConcepts:{orderBy:{createdAt:"desc"},take:1,select:{approxDurationSec:true}},
+    },
+  });
   const id=mode==="new"?undefined:project??projects[0]?.id;
   const p=id?await db.project.findFirst({where:{id,userId:user.id},include:{researchSources:true,factualClaims:true,videoConcepts:{orderBy:{createdAt:"desc"},take:1},scripts:{orderBy:{createdAt:"desc"},take:1,include:{versions:{orderBy:{versionNumber:"desc"},take:1},storyboards:{orderBy:{createdAt:"desc"},take:1,include:{scenePlans:{orderBy:{orderIndex:"asc"}}}}}},audioAssets:{orderBy:{createdAt:"desc"},take:1},renderJobs:{orderBy:{queuedAt:"desc"},take:5},generatedVideos:{orderBy:{createdAt:"desc"},take:5},activityLogs:{orderBy:{createdAt:"desc"},take:12},apiUsage:true}}):null;
   const idea=p?.videoConcepts[0],script=p?.scripts[0],audio=p?.audioAssets[0];
@@ -47,11 +54,7 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
       <PageHeader title="Proje üretimi"/>
       <nav className="flex flex-wrap gap-2">
         {p && <Link href="/dashboard/production?mode=new" className="rounded-full bg-accent px-3 py-1 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90">Yeni video</Link>}
-        {projects.map(s=>
-        <Link key={s.id} href={"/dashboard/production?project="+s.id}
-          className={"rounded-full border px-3 py-1 text-sm transition-colors "+(s.id===p?.id?"border-border-strong bg-surface-2 text-text":"border-border text-text-dim hover:border-border-strong hover:text-text")}>
-          {s.title}
-        </Link>)}</nav>
+      </nav>
     </div>
     {!p?<Panel as="section" className="max-w-xl space-y-3">
       <h2 className={sectionLabel}>Yeni video</h2><NewProjectForm/>
@@ -122,5 +125,33 @@ export default async function ProductionPage({searchParams}:{searchParams:Promis
         </aside>
       </div>
     </>}
+    {projects.length>0 && <section aria-label="Geçmiş videolar" className="min-w-0 space-y-2 lg:ml-[316px]">
+      <h2 className={sectionLabel}>Geçmiş videolar</h2>
+      <nav aria-label="Video projeleri" className="flex snap-x gap-2 overflow-x-auto px-1 pt-1 pb-3">
+        {projects.map(item=>{
+          const video=item.generatedVideos[0];
+          const seconds=Math.round(video?.durationSec ?? item.videoConcepts[0]?.approxDurationSec ?? 0);
+          const selected=item.id===p?.id;
+          const hue=Array.from(item.id).reduce((n,c)=>n+c.charCodeAt(0),0)%360;
+          return <Link key={item.id} href={"/dashboard/production?project="+item.id}
+            prefetch={false} aria-current={selected?"page":undefined} title={item.title}
+            className={"group relative isolate aspect-[9/16] w-28 shrink-0 snap-start overflow-hidden rounded-xl border transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-accent "+
+              (selected?"border-accent ring-1 ring-accent":"border-border")}
+            style={{background:`radial-gradient(circle at 65% 32%, hsl(${hue} 84% 84%) 0 13%, transparent 14%), linear-gradient(155deg, hsl(${hue} 46% 26%), hsl(${(hue+45)%360} 60% 58%) 50%, #10151b 51%)`}}>
+            {video && <video aria-hidden muted playsInline preload="metadata" src={"/api/production/media/"+video.id+"#t=0.1"}
+              className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"/>}
+            <span className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent"/>
+            {seconds>0 && <span className="absolute top-2 left-2 rounded-full bg-black/70 px-2 py-0.5 text-xs text-white tabular-nums">
+              <span className="sr-only">{video?"Süre":"Hedef süre"} </span>
+              {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}
+            </span>}
+            <span className="absolute inset-x-0 bottom-0 space-y-1 p-2 text-white">
+              <span className="line-clamp-3 text-xs leading-4 font-semibold break-words">{item.title}</span>
+              <span className="block truncate text-[10px] text-white/85">{video?"MP4":item.status}</span>
+            </span>
+          </Link>;
+        })}
+      </nav>
+    </section>}
   </div>;
 }
